@@ -1,0 +1,245 @@
+import type { MediaItem, PlayerState, Playlist, RepeatMode } from "../models/media";
+import { PlayerCore } from "../player/player-core";
+
+export class PlayerApp {
+  private activePlaylist: Playlist;
+  private visibleItems: MediaItem[];
+  private readonly elements: Elements;
+  private readonly unsubscribe: () => void;
+  private noticeTimer = 0;
+
+  constructor(
+    private readonly items: MediaItem[],
+    private readonly playlists: Playlist[],
+    private readonly player: PlayerCore,
+  ) {
+    this.activePlaylist = playlists[0];
+    this.visibleItems = this.items;
+    this.elements = collectElements();
+    this.bindControls();
+    this.renderPlaylists();
+    this.renderItems();
+    this.unsubscribe = this.player.subscribe((state) => this.renderPlayer(state));
+    this.elements.catalogCount.textContent = `${this.visibleItems.length} pistas`;
+  }
+
+  dispose(): void {
+    this.unsubscribe();
+    window.clearTimeout(this.noticeTimer);
+  }
+
+  private bindControls(): void {
+    this.elements.collectionList.addEventListener("click", (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-playlist-id]");
+      if (button) this.selectPlaylist(button.dataset.playlistId ?? "");
+    });
+    this.elements.trackList.addEventListener("click", (event) => {
+      const row = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-track-id]");
+      if (row) void this.playItem(row.dataset.trackId ?? "");
+    });
+    this.elements.featurePlay.addEventListener("click", () => {
+      const firstItem = this.visibleItems[0];
+      if (!firstItem) return;
+      const state = this.player.getSnapshot();
+      if (state.currentItem?.id === firstItem.id && state.phase === "playing") {
+        this.player.pause();
+      } else {
+        void this.playItem(firstItem.id);
+      }
+    });
+    this.elements.playButton.addEventListener("click", () => void this.player.togglePlay());
+    this.elements.previousButton.addEventListener("click", () => void this.player.previous());
+    this.elements.nextButton.addEventListener("click", () => void this.player.next());
+    this.elements.shuffleButton.addEventListener("click", () => this.player.toggleShuffle());
+    this.elements.repeatButton.addEventListener("click", () => this.player.cycleRepeatMode());
+    this.elements.seekSlider.addEventListener("input", () => this.player.seek(Number(this.elements.seekSlider.value)));
+    this.elements.volumeSlider.addEventListener("input", () => this.player.setVolume(Number(this.elements.volumeSlider.value)));
+    this.elements.muteButton.addEventListener("click", () => this.player.toggleMute());
+  }
+
+  private selectPlaylist(id: string): void {
+    const playlist = this.playlists.find((entry) => entry.id === id);
+    if (!playlist) return;
+    this.activePlaylist = playlist;
+    this.visibleItems = playlist.itemIds
+      .map((itemId) => this.items.find((item) => item.id === itemId))
+      .filter((item): item is MediaItem => item !== undefined);
+    this.elements.collectionName.textContent = playlist.name;
+    this.elements.catalogHeading.textContent = playlist.name === "Todo el catálogo" ? "Para explorar" : playlist.name;
+    this.elements.featureTitle.textContent = playlist.name === "Todo el catálogo" ? "Tu próximo sonido favorito" : playlist.name;
+    this.elements.featureDescription.textContent = playlist.description;
+    this.elements.catalogCount.textContent = `${this.visibleItems.length} ${this.visibleItems.length === 1 ? "pista" : "pistas"}`;
+    this.player.setQueue(this.visibleItems.map((item) => item.id));
+    this.renderPlaylists();
+    this.renderItems();
+  }
+
+  private renderPlaylists(): void {
+    this.elements.collectionList.innerHTML = this.playlists.map((playlist) => `
+      <button class="collection-button${playlist.id === this.activePlaylist.id ? " active" : ""}" type="button" data-playlist-id="${escapeAttribute(playlist.id)}" aria-current="${playlist.id === this.activePlaylist.id ? "page" : "false"}">
+        <span class="collection-icon" aria-hidden="true">${playlist.id === "video" ? "▣" : playlist.id === "audio" ? "♫" : "◫"}</span>
+        <span>${escapeHtml(playlist.name)}</span>
+      </button>
+    `).join("");
+  }
+
+  private renderItems(): void {
+    this.elements.trackList.innerHTML = this.visibleItems.map((item, index) => `
+      <li class="track-row">
+        <button class="track-select" type="button" data-track-id="${escapeAttribute(item.id)}" aria-label="Reproducir ${escapeAttribute(item.title)}">
+          <span class="track-index">${String(index + 1).padStart(2, "0")}</span>
+          <span class="track-main">
+            <span class="track-artwork" style="background:${escapeAttribute(item.artwork)}" aria-hidden="true">${item.kind === "video" ? "▣" : "♫"}</span>
+            <span class="track-copy"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.creator)}</span></span>
+          </span>
+          <span class="track-kind">${item.kind === "video" ? "Vídeo" : "Audio"}</span>
+          <span class="track-duration">${formatTime(item.duration)}</span>
+        </button>
+      </li>
+    `).join("");
+  }
+
+  private async playItem(id: string): Promise<void> {
+    const item = this.visibleItems.find((entry) => entry.id === id);
+    if (!item) return;
+    await this.player.play(item, this.visibleItems.map((entry) => entry.id));
+  }
+
+  private renderPlayer(state: PlayerState): void {
+    const item = state.currentItem;
+    this.elements.nowTitle.textContent = item?.title ?? "Nada en reproducción";
+    this.elements.nowCreator.textContent = item?.creator ?? "Elige una pista del catálogo";
+    this.elements.featureKind.textContent = item ? (item.kind === "video" ? "VÍDEO EN REPRODUCCIÓN" : "AUDIO EN REPRODUCCIÓN") : "SONORA ORIGINALS";
+    this.elements.featureTitle.textContent = item?.title ?? (this.activePlaylist.id === "all" ? "Tu próximo sonido favorito" : this.activePlaylist.name);
+    this.elements.featureDescription.textContent = item?.description ?? this.activePlaylist.description;
+    this.elements.audioArtwork.hidden = item?.kind === "video";
+    this.elements.videoStage.hidden = !item || item.kind !== "video";
+    this.elements.videoStage.classList.toggle("is-playing", state.phase === "playing" && item?.kind === "video");
+    this.elements.nowArtwork.style.background = item?.artwork ?? "linear-gradient(135deg, #302344, #181a20)";
+    this.elements.nowArtwork.textContent = item?.kind === "video" ? "▣" : "♫";
+    this.elements.mediaTypeChip.hidden = !item;
+    this.elements.mediaTypeChip.textContent = item?.kind === "video" ? "VÍDEO" : "AUDIO";
+
+    const isPlaying = state.phase === "playing";
+    this.elements.playButton.textContent = isPlaying ? "Ⅱ" : "▶";
+    this.elements.playButton.setAttribute("aria-label", isPlaying ? "Pausar" : "Reproducir");
+    this.elements.playButton.disabled = !item;
+    this.elements.featurePlay.disabled = this.visibleItems.length === 0;
+    this.elements.featurePlay.innerHTML = `${isPlaying ? "Ⅱ" : "▶"} ${isPlaying ? "Pausar" : "Reproducir"}`;
+
+    const duration = state.duration || item?.duration || 0;
+    this.elements.seekSlider.max = String(duration);
+    this.elements.seekSlider.value = String(Math.min(state.currentTime, duration));
+    this.elements.seekSlider.disabled = !item || state.duration <= 0;
+    this.elements.elapsedTime.textContent = formatTime(state.currentTime);
+    this.elements.totalTime.textContent = formatTime(duration);
+    this.elements.volumeSlider.value = String(state.volume);
+    this.elements.volumeIcon.textContent = state.muted || state.volume === 0 ? "◌" : "◖";
+    this.elements.muteButton.setAttribute("aria-label", state.muted ? "Activar sonido" : "Silenciar");
+    this.elements.muteButton.setAttribute("aria-pressed", String(state.muted));
+
+    this.elements.shuffleButton.classList.toggle("selected", state.shuffle);
+    this.elements.shuffleButton.setAttribute("aria-pressed", String(state.shuffle));
+    this.elements.shuffleButton.setAttribute("aria-label", state.shuffle ? "Desactivar reproducción aleatoria" : "Activar reproducción aleatoria");
+    this.elements.repeatButton.classList.toggle("selected", state.repeatMode !== "off");
+    this.elements.repeatButton.dataset.mode = state.repeatMode;
+    this.elements.repeatButton.setAttribute("aria-pressed", String(state.repeatMode !== "off"));
+    this.elements.repeatButton.setAttribute("aria-label", repeatLabel(state.repeatMode));
+    const message = state.error ?? (state.phase === "loading" ? "Preparando la reproducción…" : "");
+    this.elements.statusMessage.textContent = message;
+    this.elements.statusMessage.classList.toggle("visible", Boolean(message));
+    if (state.error) {
+      window.clearTimeout(this.noticeTimer);
+      this.noticeTimer = window.setTimeout(() => this.elements.statusMessage.classList.remove("visible"), 7_000);
+    }
+  }
+}
+
+interface Elements {
+  collectionList: HTMLElement;
+  collectionName: HTMLElement;
+  catalogHeading: HTMLElement;
+  catalogCount: HTMLElement;
+  trackList: HTMLOListElement;
+  featureTitle: HTMLElement;
+  featureDescription: HTMLElement;
+  featureKind: HTMLElement;
+  featurePlay: HTMLButtonElement;
+  audioArtwork: HTMLElement;
+  videoStage: HTMLVideoElement;
+  nowArtwork: HTMLElement;
+  nowTitle: HTMLElement;
+  nowCreator: HTMLElement;
+  mediaTypeChip: HTMLElement;
+  playButton: HTMLButtonElement;
+  previousButton: HTMLButtonElement;
+  nextButton: HTMLButtonElement;
+  shuffleButton: HTMLButtonElement;
+  repeatButton: HTMLButtonElement;
+  seekSlider: HTMLInputElement;
+  elapsedTime: HTMLElement;
+  totalTime: HTMLElement;
+  volumeSlider: HTMLInputElement;
+  muteButton: HTMLButtonElement;
+  volumeIcon: HTMLElement;
+  statusMessage: HTMLElement;
+}
+
+function collectElements(): Elements {
+  return {
+    collectionList: requiredElement("collection-list"),
+    collectionName: requiredElement("collection-name"),
+    catalogHeading: requiredElement("catalog-heading"),
+    catalogCount: requiredElement("catalog-count"),
+    trackList: requiredElement("track-list") as HTMLOListElement,
+    featureTitle: requiredElement("feature-title"),
+    featureDescription: requiredElement("feature-description"),
+    featureKind: requiredElement("feature-kind"),
+    featurePlay: requiredElement("feature-play") as HTMLButtonElement,
+    audioArtwork: requiredElement("audio-artwork"),
+    videoStage: requiredElement("video-stage") as HTMLVideoElement,
+    nowArtwork: requiredElement("now-artwork"),
+    nowTitle: requiredElement("now-title"),
+    nowCreator: requiredElement("now-creator"),
+    mediaTypeChip: requiredElement("media-type-chip"),
+    playButton: requiredElement("play-button") as HTMLButtonElement,
+    previousButton: requiredElement("previous-button") as HTMLButtonElement,
+    nextButton: requiredElement("next-button") as HTMLButtonElement,
+    shuffleButton: requiredElement("shuffle-button") as HTMLButtonElement,
+    repeatButton: requiredElement("repeat-button") as HTMLButtonElement,
+    seekSlider: requiredElement("seek-slider") as HTMLInputElement,
+    elapsedTime: requiredElement("elapsed-time"),
+    totalTime: requiredElement("total-time"),
+    volumeSlider: requiredElement("volume-slider") as HTMLInputElement,
+    muteButton: requiredElement("mute-button") as HTMLButtonElement,
+    volumeIcon: requiredElement("mute-button").querySelector<HTMLElement>(".volume-icon") ?? requiredElement("mute-button"),
+    statusMessage: requiredElement("status-message"),
+  };
+}
+
+function requiredElement(id: string): HTMLElement {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`No se encontró el elemento requerido #${id}.`);
+  return element;
+}
+
+function formatTime(seconds: number): string {
+  const safeSeconds = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  return `${Math.floor(safeSeconds / 60)}:${String(safeSeconds % 60).padStart(2, "0")}`;
+}
+
+function repeatLabel(mode: RepeatMode): string {
+  if (mode === "one") return "Repetir pista actual";
+  if (mode === "all") return "Repetir cola completa";
+  return "Activar repetición";
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character] ?? character);
+}
+
+function escapeAttribute(value: string): string {
+  return escapeHtml(value);
+}

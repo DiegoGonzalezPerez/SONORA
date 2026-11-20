@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111312" />
+    <meta name="description" content="SONORA, reproductor local de audio y vídeo." />
+    <title>SONORA — Reproductor multimedia</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Biblioteca">
+        <a class="brand" href="#" aria-label="SONORA, inicio">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>SONORA</span>
+        </a>
+        <div class="sidebar-heading">
+          <span>Tu biblioteca</span>
+          <span class="eyebrow">LOCAL</span>
+        </div>
+        <nav id="collection-list" class="collection-list" aria-label="Colecciones"></nav>
+        <div class="sidebar-note">
+          <span class="note-icon" aria-hidden="true">♫</span>
+          <p>Un espacio para escuchar y explorar tus medios.</p>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Biblioteca</span><span aria-hidden="true">/</span><strong id="collection-name">Todo el catálogo</strong></div>
+          <span class="local-badge"><span aria-hidden="true"></span> Reproducción local</span>
+        </header>
+
+        <section class="feature" aria-labelledby="feature-title">
+          <div id="audio-artwork" class="audio-artwork" aria-hidden="true">
+            <div class="artwork-orbit"></div>
+            <div class="artwork-disc"></div>
+            <span class="artwork-note">♫</span>
+          </div>
+          <video id="video-stage" class="video-stage" playsinline preload="metadata" aria-label="Reproductor de vídeo"></video>
+          <div class="feature-copy">
+            <span id="feature-kind" class="eyebrow">SONORA ORIGINALS</span>
+            <h1 id="feature-title">Tu próximo sonido favorito</h1>
+            <p id="feature-description">Una selección de prueba para descubrir los cimientos de SONORA.</p>
+            <div class="feature-actions">
+              <button id="feature-play" class="button button-primary" type="button" disabled>
+                <span aria-hidden="true">▶</span> Reproducir
+              </button>
+              <span id="catalog-count" class="track-count"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="catalog-section" aria-labelledby="catalog-heading">
+          <div class="section-title">
+            <div>
+              <span class="eyebrow">AUDIO Y VÍDEO</span>
+              <h2 id="catalog-heading">Para explorar</h2>
+            </div>
+            <span id="catalog-hint" class="section-hint">Muestras locales · sin servicios externos</span>
+          </div>
+          <div class="track-list-wrap">
+            <div class="track-list-header" aria-hidden="true">
+              <span>#</span><span>Título</span><span>Tipo</span><span>Duración</span>
+            </div>
+            <ol id="track-list" class="track-list" aria-label="Pistas disponibles"></ol>
+          </div>
+        </section>
+      </main>
+
+      <footer class="player-bar" aria-label="Controles del reproductor">
+        <div class="now-playing">
+          <div id="now-artwork" class="mini-artwork" aria-hidden="true">♫</div>
+          <div class="now-copy">
+            <strong id="now-title">Nada en reproducción</strong>
+            <span id="now-creator">Elige una pista del catálogo</span>
+          </div>
+          <span id="media-type-chip" class="media-type-chip" hidden></span>
+        </div>
+
+        <div class="playback">
+          <div class="playback-controls">
+            <button id="shuffle-button" class="icon-button secondary-control" type="button" aria-label="Activar reproducción aleatoria" aria-pressed="false">⤨</button>
+            <button id="previous-button" class="icon-button" type="button" aria-label="Anterior">|◀</button>
+            <button id="play-button" class="play-button" type="button" aria-label="Reproducir" disabled>▶</button>
+            <button id="next-button" class="icon-button" type="button" aria-label="Siguiente">▶|</button>
+            <button id="repeat-button" class="icon-button secondary-control" type="button" aria-label="Repetición desactivada" aria-pressed="false">↻</button>
+          </div>
+          <div class="timeline">
+            <span id="elapsed-time" class="time-label">0:00</span>
+            <input id="seek-slider" class="range-slider seek-slider" type="range" min="0" max="0" step="0.1" value="0" aria-label="Posición de reproducción" disabled />
+            <span id="total-time" class="time-label">0:00</span>
+          </div>
+        </div>
+
+        <div class="volume-control">
+          <button id="mute-button" class="volume-button" type="button" aria-label="Silenciar" aria-pressed="false">
+            <span class="volume-icon" aria-hidden="true">◖</span>
+          </button>
+          <input id="volume-slider" class="range-slider volume-slider" type="range" min="0" max="1" step="0.01" value="0.72" aria-label="Volumen" />
+        </div>
+      </footer>
+      <div id="status-message" class="status-message" role="status" aria-live="polite"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
