@@ -56,6 +56,9 @@ export interface PlayerEngine {
   setShuffle(shuffle: boolean): void;
   setQueue(queue: string[]): void;
   enqueue(track: Track): void;
+  removeFromQueue(index: number): boolean;
+  moveQueueItem(fromIndex: number, toIndex: number): boolean;
+  clearQueue(): void;
 }
 
 export interface UserPreferences {

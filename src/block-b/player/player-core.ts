@@ -216,6 +216,54 @@ export class PlayerCore implements PlayerEngine {
     this.emit();
   }
 
+  removeFromQueue(index: number): boolean {
+    if (!Number.isInteger(index) || index < 0 || index >= this.state.queue.length) return false;
+
+    this.state.queue.splice(index, 1);
+    if (index < this.state.queueIndex) {
+      this.state.queueIndex -= 1;
+    } else if (index === this.state.queueIndex) {
+      this.state.queueIndex = this.state.currentItem
+        ? this.state.queue.indexOf(this.state.currentItem.id)
+        : -1;
+    }
+    this.emit();
+    return true;
+  }
+
+  moveQueueItem(fromIndex: number, toIndex: number): boolean {
+    const lastIndex = this.state.queue.length - 1;
+    if (
+      !Number.isInteger(fromIndex)
+      || !Number.isInteger(toIndex)
+      || fromIndex < 0
+      || fromIndex > lastIndex
+      || toIndex < 0
+      || toIndex > lastIndex
+    ) {
+      return false;
+    }
+    if (fromIndex === toIndex) return true;
+
+    const [itemId] = this.state.queue.splice(fromIndex, 1);
+    this.state.queue.splice(toIndex, 0, itemId);
+    if (this.state.queueIndex === fromIndex) {
+      this.state.queueIndex = toIndex;
+    } else if (fromIndex < this.state.queueIndex && toIndex >= this.state.queueIndex) {
+      this.state.queueIndex -= 1;
+    } else if (fromIndex > this.state.queueIndex && toIndex <= this.state.queueIndex) {
+      this.state.queueIndex += 1;
+    }
+    this.emit();
+    return true;
+  }
+
+  clearQueue(): void {
+    this.state.queue = [];
+    this.state.queueIndex = -1;
+    this.emit();
+  }
+
   private bindMediaEvents(): void {
     this.media.addEventListener("timeupdate", () => {
       this.state.currentTime = this.media.currentTime || 0;

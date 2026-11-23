@@ -41,7 +41,7 @@ tsconfig.json
 
 `src/shared/types.ts` es la fuente común de `Track`, `Playlist`, `User`, `PlayerState` y `PlayerEngine`. La UI depende de la interfaz `PlayerEngine`, no de la clase concreta del motor, por lo que puede probarse con una implementación mock. El motor y el catálogo usan los mismos tipos.
 
-`createCatalog()` y `createToneSample()` aportan datos y medios de prueba sin servicios externos. `importMediaFiles()` convierte archivos de audio/vídeo compatibles en pistas reproducibles; el motor acepta pistas nuevas en la cola mediante `enqueue()`. `AudioProcessor` conecta el elemento multimedia con Web Audio API para análisis de frecuencias y cinco bandas de ecualización.
+`createCatalog()` y `createToneSample()` aportan datos y medios de prueba sin servicios externos. El botón **Importar archivos** acepta selecciones múltiples de audio y vídeo, añade las pistas importadas al final de la cola y comienza a reproducir la primera. `AudioProcessor` conecta el elemento multimedia con Web Audio API para análisis de frecuencias y cinco bandas de ecualización.
 
 ## Instalación y ejecución
 
@@ -69,11 +69,13 @@ La aplicación de demostración no requiere credenciales. `.env.example` reserva
 - Reproducción y pausa de audio y vídeo, estados de carga/error/fin, navegación, aleatorio y repetición.
 - Cola, búsqueda temporal, volumen y silencio.
 - Tres playlists de muestra y generación local de clips de audio y vídeo.
-- Importador de archivos para formatos comunes de audio y vídeo.
+- Importación desde la interfaz de formatos comunes de audio y vídeo, con selección múltiple y reproducción desde la cola.
 - Módulo de Web Audio API con analizador de frecuencias y ecualizador de cinco bandas. Su conexión debe iniciarse desde una acción explícita del usuario por las políticas de reproducción del navegador.
 - Inicio de sesión, registro, perfil, preferencias y favoritos locales de demostración.
 
 La autenticación local usa Web Crypto API y `localStorage`; es únicamente una demo didáctica, no autenticación adecuada para producción.
+
+El motor permite añadir pistas, quitar o reordenar elementos de la cola y vaciarla. Quitar de la cola la pista actual no detiene su reproducción; al vaciarla, la pista actual sigue sonando pero deja de formar parte de la cola.
 
 ## Trabajo en paralelo con Git
 
