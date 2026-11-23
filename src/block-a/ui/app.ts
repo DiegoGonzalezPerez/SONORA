@@ -1,9 +1,10 @@
-import type { MediaItem, PlayerState, Playlist, RepeatMode } from "../models/media";
-import { PlayerCore } from "../player/player-core";
+import type { MediaItem, PlayerEngine, PlayerState, Playlist, RepeatMode, UserPreferences } from "../../shared/types";
+import type { AuthService } from "../auth/auth-service";
 
 export class PlayerApp {
   private activePlaylist: Playlist;
   private visibleItems: MediaItem[];
+  private favoriteIds = new Set<string>();
   private readonly elements: Elements;
   private readonly unsubscribe: () => void;
   private noticeTimer = 0;
@@ -11,7 +12,8 @@ export class PlayerApp {
   constructor(
     private readonly items: MediaItem[],
     private readonly playlists: Playlist[],
-    private readonly player: PlayerCore,
+    private readonly player: PlayerEngine,
+    private readonly auth: AuthService,
   ) {
     this.activePlaylist = playlists[0];
     this.visibleItems = this.items;
@@ -20,6 +22,11 @@ export class PlayerApp {
     this.renderPlaylists();
     this.renderItems();
     this.unsubscribe = this.player.subscribe((state) => this.renderPlayer(state));
+    this.auth.subscribe((state) => {
+      this.applyAuthState(state.user?.preferences ?? null);
+      this.favoriteIds = new Set(state.user?.preferences.favoriteIds ?? []);
+      this.renderItems();
+    });
     this.elements.catalogCount.textContent = `${this.visibleItems.length} pistas`;
   }
 
@@ -34,8 +41,24 @@ export class PlayerApp {
       if (button) this.selectPlaylist(button.dataset.playlistId ?? "");
     });
     this.elements.trackList.addEventListener("click", (event) => {
-      const row = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-track-id]");
+      if ((event.target as HTMLElement).closest("[data-favorite-id]")) return;
+      const row = (event.target as HTMLElement).closest<HTMLElement>("[data-track-id]");
       if (row) void this.playItem(row.dataset.trackId ?? "");
+    });
+    this.elements.trackList.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      if ((event.target as HTMLElement).closest("[data-favorite-id]")) return;
+      const row = (event.target as HTMLElement).closest<HTMLElement>("[data-track-id]");
+      if (row) {
+        event.preventDefault();
+        void this.playItem(row.dataset.trackId ?? "");
+      }
+    });
+    this.elements.trackList.addEventListener("click", (event) => {
+      const favorite = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-favorite-id]");
+      if (!favorite) return;
+      event.stopPropagation();
+      void this.toggleFavorite(favorite.dataset.favoriteId ?? "");
     });
     this.elements.featurePlay.addEventListener("click", () => {
       const firstItem = this.visibleItems[0];
@@ -51,10 +74,14 @@ export class PlayerApp {
     this.elements.previousButton.addEventListener("click", () => void this.player.previous());
     this.elements.nextButton.addEventListener("click", () => void this.player.next());
     this.elements.shuffleButton.addEventListener("click", () => this.player.toggleShuffle());
+    this.elements.shuffleButton.addEventListener("click", () => void this.persistCurrentPreferences());
     this.elements.repeatButton.addEventListener("click", () => this.player.cycleRepeatMode());
+    this.elements.repeatButton.addEventListener("click", () => void this.persistCurrentPreferences());
     this.elements.seekSlider.addEventListener("input", () => this.player.seek(Number(this.elements.seekSlider.value)));
     this.elements.volumeSlider.addEventListener("input", () => this.player.setVolume(Number(this.elements.volumeSlider.value)));
+    this.elements.volumeSlider.addEventListener("change", () => void this.persistCurrentPreferences());
     this.elements.muteButton.addEventListener("click", () => this.player.toggleMute());
+    this.elements.muteButton.addEventListener("click", () => void this.persistCurrentPreferences());
   }
 
   private selectPlaylist(id: string): void {
@@ -86,15 +113,15 @@ export class PlayerApp {
   private renderItems(): void {
     this.elements.trackList.innerHTML = this.visibleItems.map((item, index) => `
       <li class="track-row">
-        <button class="track-select" type="button" data-track-id="${escapeAttribute(item.id)}" aria-label="Reproducir ${escapeAttribute(item.title)}">
+        <div class="track-select${this.favoriteIds.has(item.id) ? " favorite" : ""}" role="button" tabindex="0" data-track-id="${escapeAttribute(item.id)}" aria-label="Reproducir ${escapeAttribute(item.title)}">
           <span class="track-index">${String(index + 1).padStart(2, "0")}</span>
           <span class="track-main">
             <span class="track-artwork" style="background:${escapeAttribute(item.artwork)}" aria-hidden="true">${item.kind === "video" ? "▣" : "♫"}</span>
             <span class="track-copy"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.creator)}</span></span>
           </span>
-          <span class="track-kind">${item.kind === "video" ? "Vídeo" : "Audio"}</span>
+          <span class="track-kind">${item.kind === "video" ? "Vídeo" : "Audio"}<button class="favorite-button${this.favoriteIds.has(item.id) ? " active" : ""}" type="button" data-favorite-id="${escapeAttribute(item.id)}" aria-label="${this.favoriteIds.has(item.id) ? "Quitar de favoritos" : "Añadir a favoritos"}" aria-pressed="${this.favoriteIds.has(item.id)}">${this.favoriteIds.has(item.id) ? "★" : "☆"}</button></span>
           <span class="track-duration">${formatTime(item.duration)}</span>
-        </button>
+        </div>
       </li>
     `).join("");
   }
@@ -103,6 +130,45 @@ export class PlayerApp {
     const item = this.visibleItems.find((entry) => entry.id === id);
     if (!item) return;
     await this.player.play(item, this.visibleItems.map((entry) => entry.id));
+    await this.persistCurrentPreferences(item.id);
+  }
+
+  private applyAuthState(preferences: UserPreferences | null): void {
+    if (!preferences) return;
+    this.player.setVolume(preferences.volume);
+    this.player.setMuted(preferences.muted);
+    if (preferences.repeatMode) this.player.setRepeatMode(preferences.repeatMode);
+    this.player.setShuffle(preferences.shuffle);
+  }
+
+  private async persistCurrentPreferences(lastMediaId?: string): Promise<void> {
+    const playerState = this.player.getSnapshot();
+    const user = this.auth.getSnapshot().user;
+    if (!user) return;
+    await this.auth.updatePreferences({
+      ...user.preferences,
+      volume: playerState.volume,
+      muted: playerState.muted,
+      repeatMode: playerState.repeatMode,
+      shuffle: playerState.shuffle,
+      lastMediaId: lastMediaId ?? playerState.currentItem?.id ?? user.preferences.lastMediaId,
+    });
+  }
+
+  private async toggleFavorite(id: string): Promise<void> {
+    if (!id) return;
+    const user = this.auth.getSnapshot().user;
+    if (!user) {
+      this.auth.setMode("login");
+      document.getElementById("auth-button")?.click();
+      return;
+    }
+    if (this.favoriteIds.has(id)) this.favoriteIds.delete(id);
+    else this.favoriteIds.add(id);
+    await this.auth.updatePreferences({
+      ...user.preferences,
+      favoriteIds: [...this.favoriteIds],
+    });
   }
 
   private renderPlayer(state: PlayerState): void {

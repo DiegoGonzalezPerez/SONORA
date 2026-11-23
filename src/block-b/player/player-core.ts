@@ -1,15 +1,17 @@
-import type { MediaItem, PlayerState, RepeatMode } from "../models/media";
+import type { MediaItem, PlayerEngine, PlayerState, RepeatMode } from "../../shared/types";
 
 type StateListener = (state: PlayerState) => void;
 
-export class PlayerCore {
+export class PlayerCore implements PlayerEngine {
   private readonly listeners = new Set<StateListener>();
+  private readonly itemsById: Map<string, MediaItem>;
   private state: PlayerState;
   private loadToken = 0;
   private loadedItemId: string | null = null;
   private preferredMuted = false;
 
-  constructor(private readonly media: HTMLVideoElement, private readonly items: MediaItem[]) {
+  constructor(private readonly media: HTMLVideoElement, items: MediaItem[]) {
+    this.itemsById = new Map(items.map((item) => [item.id, item]));
     this.state = {
       phase: "idle",
       currentItem: null,
@@ -46,6 +48,7 @@ export class PlayerCore {
       || this.loadedItemId !== target.id;
     const requestToken = ++this.loadToken;
     if (item) {
+      this.itemsById.set(item.id, item);
       this.media.pause();
       this.state.queue = queue?.length ? [...queue] : this.state.queue;
       this.state.queueIndex = this.state.queue.indexOf(item.id);
@@ -172,6 +175,13 @@ export class PlayerCore {
     this.emit();
   }
 
+  setMuted(muted: boolean): void {
+    this.state.muted = muted;
+    this.preferredMuted = muted;
+    this.media.muted = muted;
+    this.emit();
+  }
+
   setRepeatMode(mode: RepeatMode): void {
     this.state.repeatMode = mode;
     this.emit();
@@ -187,12 +197,22 @@ export class PlayerCore {
     this.emit();
   }
 
+  setShuffle(shuffle: boolean): void {
+    this.state.shuffle = shuffle;
+    this.emit();
+  }
+
   setQueue(queue: string[]): void {
-    const validIds = new Set(this.items.map((item) => item.id));
-    this.state.queue = queue.filter((id) => validIds.has(id));
+    this.state.queue = queue.filter((id) => this.itemsById.has(id));
     this.state.queueIndex = this.state.currentItem
       ? this.state.queue.indexOf(this.state.currentItem.id)
       : -1;
+    this.emit();
+  }
+
+  enqueue(item: MediaItem): void {
+    this.itemsById.set(item.id, item);
+    if (!this.state.queue.includes(item.id)) this.state.queue.push(item.id);
     this.emit();
   }
 
@@ -251,7 +271,7 @@ export class PlayerCore {
   }
 
   private findItem(id: string): MediaItem | undefined {
-    return this.items.find((item) => item.id === id);
+    return this.itemsById.get(id);
   }
 
   private setError(message: string): void {

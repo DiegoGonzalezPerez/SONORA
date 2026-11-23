@@ -1,4 +1,4 @@
-import type { MediaItem, Playlist } from "../models/media";
+import type { MediaItem, Playlist } from "../../shared/types";
 
 export function createCatalog(
   audioSources: [string, string],

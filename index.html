@@ -28,7 +28,13 @@
       <main class="main-content">
         <header class="topbar">
           <div class="breadcrumbs"><span>Biblioteca</span><span aria-hidden="true">/</span><strong id="collection-name">Todo el catálogo</strong></div>
-          <span class="local-badge"><span aria-hidden="true"></span> Reproducción local</span>
+          <div class="topbar-actions">
+            <span class="local-badge"><span aria-hidden="true"></span> Reproducción local</span>
+            <button id="auth-button" class="account-button" type="button" aria-haspopup="dialog">
+              <span id="auth-avatar" class="account-avatar" aria-hidden="true">I</span>
+              <span id="auth-button-label">Iniciar sesión</span>
+            </button>
+          </div>
         </header>
 
         <section class="feature" aria-labelledby="feature-title">
@@ -101,6 +107,100 @@
         </div>
       </footer>
       <div id="status-message" class="status-message" role="status" aria-live="polite"></div>
+      <div id="auth-overlay" class="auth-overlay" hidden>
+        <section id="auth-dialog" class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+          <button id="auth-close" class="auth-close" type="button" aria-label="Cerrar">×</button>
+          <div class="auth-brand">
+            <span class="brand-mark" aria-hidden="true">S</span>
+            <span>SONORA</span>
+          </div>
+          <div id="auth-tabs" class="auth-tabs" role="tablist" aria-label="Acceso">
+            <button id="login-tab" class="auth-tab active" type="button" role="tab" aria-selected="true">Iniciar sesión</button>
+            <button id="register-tab" class="auth-tab" type="button" role="tab" aria-selected="false">Crear cuenta</button>
+          </div>
+
+          <div id="login-panel" role="tabpanel">
+            <h2 id="auth-title">Tu música, en tu perfil</h2>
+            <p class="auth-lead">Retoma tus preferencias y favoritos desde este dispositivo.</p>
+            <form id="login-form" novalidate>
+              <label class="auth-field">
+                <span>Email o usuario</span>
+                <input id="login-identity" name="identity" type="text" autocomplete="username" placeholder="demo@sonora.local" />
+                <small class="field-error" data-error-for="login-identity"></small>
+              </label>
+              <label class="auth-field">
+                <span>Contraseña</span>
+                <div class="password-field">
+                  <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" />
+                  <button class="password-toggle" type="button" data-toggle-password="login-password" aria-label="Mostrar contraseña">Mostrar</button>
+                </div>
+                <small class="field-error" data-error-for="login-password"></small>
+              </label>
+              <div id="login-message" class="auth-message" role="status" aria-live="polite"></div>
+              <button id="login-submit" class="auth-submit" type="submit">Iniciar sesión</button>
+            </form>
+            <button id="demo-login" class="demo-button" type="button">
+              <span aria-hidden="true">⚡</span>
+              <span><strong>Acceso rápido demo</strong><small>demo@sonora.local · Demo123!</small></span>
+            </button>
+            <button id="guest-login" class="guest-button" type="button">Continuar como invitado</button>
+          </div>
+
+          <div id="register-panel" role="tabpanel" hidden>
+            <h2>Crea tu espacio SONORA</h2>
+            <p class="auth-lead">La cuenta queda guardada de forma local en este navegador.</p>
+            <form id="register-form" novalidate>
+              <label class="auth-field">
+                <span>Nombre de usuario</span>
+                <input id="register-username" name="username" type="text" autocomplete="username" placeholder="tu_usuario" />
+                <small class="field-hint">3-20 caracteres: letras, números, guion o guion bajo.</small>
+                <small class="field-error" data-error-for="register-username"></small>
+              </label>
+              <label class="auth-field">
+                <span>Email</span>
+                <input id="register-email" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" />
+                <small class="field-error" data-error-for="register-email"></small>
+              </label>
+              <label class="auth-field">
+                <span>Contraseña</span>
+                <div class="password-field">
+                  <input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" />
+                  <button class="password-toggle" type="button" data-toggle-password="register-password" aria-label="Mostrar contraseña">Mostrar</button>
+                </div>
+                <div id="password-strength" class="password-strength" aria-live="polite">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+                <small class="field-hint">Mayúscula, minúscula y número, mínimo 8 caracteres.</small>
+                <small class="field-error" data-error-for="register-password"></small>
+              </label>
+              <label class="auth-field">
+                <span>Confirmar contraseña</span>
+                <div class="password-field">
+                  <input id="register-confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Repite la contraseña" />
+                  <button class="password-toggle" type="button" data-toggle-password="register-confirm" aria-label="Mostrar contraseña">Mostrar</button>
+                </div>
+                <small class="field-error" data-error-for="register-confirm"></small>
+              </label>
+              <div id="register-message" class="auth-message" role="status" aria-live="polite"></div>
+              <button id="register-submit" class="auth-submit" type="submit">Crear cuenta</button>
+            </form>
+          </div>
+
+          <div id="profile-panel" role="tabpanel" hidden>
+            <div class="profile-heading">
+              <span id="profile-avatar" class="profile-avatar" aria-hidden="true">D</span>
+              <div><span class="eyebrow">CUENTA SONORA</span><h2 id="profile-name">demo</h2></div>
+            </div>
+            <p id="profile-email" class="profile-email"></p>
+            <div class="profile-preferences">
+              <div><span>Volumen</span><strong id="profile-volume">72%</strong></div>
+              <div><span>Último medio</span><strong id="profile-last-media">Sin reproducir</strong></div>
+              <div><span>Favoritos</span><strong id="profile-favorites">0</strong></div>
+            </div>
+            <button id="logout-button" class="auth-submit logout-button" type="button">Cerrar sesión</button>
+          </div>
+        </section>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

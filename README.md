@@ -1,59 +1,93 @@
 # SONORA
 
-Base de un reproductor web de audio y vídeo para el proyecto de prácticas de Multimedia (UCLM, curso 2026/27). Esta primera entrega se centra en el catálogo local, el núcleo de reproducción y una interfaz responsive; no necesita cuentas ni servicios de terceros.
+SONORA es un reproductor web de audio y vídeo en TypeScript para la práctica universitaria de Multimedia. La aplicación actual reproduce medios locales de demostración, incluye una biblioteca responsive y ofrece autenticación local de prueba. El código se separa por bloques para permitir el trabajo en paralelo.
 
 ## Requisitos
 
 - Node.js 20 o posterior y npm.
-- Un navegador moderno. La muestra de vídeo se genera en el navegador mediante `MediaRecorder` y `canvas.captureStream()`; Chrome y Edge recientes son las opciones recomendadas.
+- Un navegador moderno. La muestra de vídeo se genera en el navegador mediante `MediaRecorder` y `canvas.captureStream()`; se recomienda Chrome o Edge recientes.
 
-## Puesta en marcha
+## Estructura
 
-Desde la carpeta del proyecto:
+```text
+index.html
+src/
+  main.ts                       Punto de composición de la aplicación
+  shared/
+    types.ts                    Contratos compartidos entre UI y motor
+  block-a/                      Bloque A: interfaz, estilos, autenticación
+    auth/
+      auth-service.ts
+      auth-types.ts
+      web-crypto-auth.ts
+    ui/
+      app.ts
+      auth-view.ts
+    style.css
+  block-b/                      Bloque B: medios y reproducción
+    catalog/
+      catalog.ts                Catálogo y playlists de prueba
+    media/
+      demo-media.ts             Generación de audio WAV y vídeo WebM demo
+      file-importer.ts          Importación y liberación de archivos locales
+    player/
+      audio-processor.ts        Web Audio API: ecualizador y frecuencias
+      player-core.ts            Estado, reproducción y cola
+package.json
+tsconfig.json
+```
+
+### Contrato entre bloques
+
+`src/shared/types.ts` es la fuente común de `Track`, `Playlist`, `User`, `PlayerState` y `PlayerEngine`. La UI depende de la interfaz `PlayerEngine`, no de la clase concreta del motor, por lo que puede probarse con una implementación mock. El motor y el catálogo usan los mismos tipos.
+
+`createCatalog()` y `createToneSample()` aportan datos y medios de prueba sin servicios externos. `importMediaFiles()` convierte archivos de audio/vídeo compatibles en pistas reproducibles; el motor acepta pistas nuevas en la cola mediante `enqueue()`. `AudioProcessor` conecta el elemento multimedia con Web Audio API para análisis de frecuencias y cinco bandas de ecualización.
+
+## Instalación y ejecución
+
+Desde la raíz del repositorio:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abre la URL que muestra Vite (normalmente `http://localhost:5173`). Para comprobar la versión de producción:
+Abre la URL que muestra Vite, normalmente `http://localhost:5173`.
+
+Para validar tipos y crear la versión de producción:
 
 ```bash
+npm run typecheck
 npm run build
 npm run preview
 ```
 
-## Estructura
+La aplicación de demostración no requiere credenciales. `.env.example` reserva los nombres de variables para una posible integración futura con Supabase; la autenticación actual es local y no lee esas variables. Al integrar Supabase, copia el ejemplo a `.env`, usa únicamente la clave pública `anon` en el cliente y configura las políticas RLS; nunca pongas una `service_role` en el frontend. `.env` está excluido de Git.
 
-```text
-src/
-  data/catalog.ts       Catálogo y colecciones de muestra
-  media/demo-media.ts   Generación local de audio WAV y vídeo WebM de prueba
-  models/media.ts       Tipos de medios, colecciones y estado
-  player/player-core.ts Estado y lógica multimedia, sin dependencias de la UI
-  ui/app.ts             Presentación, controles y enlace con el núcleo
-  main.ts               Composición de la aplicación
-  style.css             Estilos responsive
-index.html              Estructura accesible de la interfaz
-```
+## Funcionalidad actual
 
-El núcleo mantiene el estado y controla un único elemento nativo `<video>` para audio y vídeo: el elemento puede reproducir ambas clases de medio, y así se conserva una sola ruta para eventos, cola, volumen, búsqueda y errores. La vista de audio muestra la carátula mientras el vídeo se presenta en el área principal. La separación entre modelos, catálogo, motor y UI permite añadir posteriormente persistencia o servicios sin acoplarlos a los controles.
+- Reproducción y pausa de audio y vídeo, estados de carga/error/fin, navegación, aleatorio y repetición.
+- Cola, búsqueda temporal, volumen y silencio.
+- Tres playlists de muestra y generación local de clips de audio y vídeo.
+- Importador de archivos para formatos comunes de audio y vídeo.
+- Módulo de Web Audio API con analizador de frecuencias y ecualizador de cinco bandas. Su conexión debe iniciarse desde una acción explícita del usuario por las políticas de reproducción del navegador.
+- Inicio de sesión, registro, perfil, preferencias y favoritos locales de demostración.
 
-Las dos muestras de audio se sintetizan como WAV PCM local. La muestra de vídeo, silenciosa, se captura como WebM a partir de un lienzo animado y se genera solo cuando se solicita; se inicia silenciada para que las políticas de reproducción automática del navegador no bloqueen la prueba. Por ello, no se descargan medios ni se contacta con APIs externas para probar la aplicación.
+La autenticación local usa Web Crypto API y `localStorage`; es únicamente una demo didáctica, no autenticación adecuada para producción.
 
-## Funcionalidad incluida
+## Trabajo en paralelo con Git
 
-- Reproducción y pausa de audio y vídeo, con estados de carga, error y fin.
-- Siguiente/anterior, cola por colección, aleatorio y repetición desactivada/cola/pista.
-- Tiempo, duración, búsqueda, volumen y botón de silencio.
-- Tres colecciones de ejemplo y catálogo adaptable a móvil y escritorio.
+`main` contiene la integración estable. Cada persona trabaja en su rama y comparte los cambios mediante Pull Request:
 
-Las duraciones mostradas antes de reproducir son metadatos de catálogo; al cargar el medio, el núcleo las sustituye por la duración informada por el navegador. Los errores del navegador se muestran en la interfaz.
+- Bloque A: `feature/bloque-a` (UI, vistas, estilos, autenticación y Supabase).
+- Bloque B: `feature/bloque-b` (motor, cola, importación y Web Audio API).
 
-## Siguientes iteraciones
+Flujo recomendado:
 
-1. Añadir importación local de ficheros y extracción de metadatos/caratulas.
-2. Persistir biblioteca, cola y preferencias en IndexedDB.
-3. Implementar una cola editable e historial de reproducción.
-4. Añadir visualizaciones con Web Audio API y subtítulos para vídeo.
-5. Incorporar pruebas unitarias del núcleo y pruebas de integración en navegador.
+1. Actualizar `main` antes de crear la rama.
+2. No editar archivos del otro bloque salvo cambios coordinados en `src/shared/types.ts` o la integración de `src/main.ts`/`index.html`.
+3. Si cambia un contrato compartido, acordar primero el cambio y mantener compatibilidad; ambos bloques deben actualizarse juntos.
+4. Hacer commits pequeños, subir la rama y abrir un Pull Request hacia `main`.
+5. Revisar y resolver los conflictos en la rama propia antes de fusionar.
+
+El punto de composición `src/main.ts` y el documento raíz `index.html` se mantienen como integración común: coordinen sus cambios para evitar conflictos.
