@@ -28,10 +28,16 @@ src/
     catalog/
       catalog.ts                Catálogo y playlists de prueba
     media/
-      demo-media.ts             Generación de audio WAV y vídeo WebM demo
+      demo-media.ts             Generación de audio WAV y vídeo demo con fallback
       file-importer.ts          Importación y liberación de archivos locales
     player/
       audio-processor.ts        Web Audio API: ecualizador y frecuencias
+      frequency-visualizer.ts   Visualizador de frecuencias en tiempo real
+      frequency-visualizer.css Estilos responsive del visualizador
+      equalizer-controls.ts     Controles de las cinco bandas de audio
+      equalizer-controls.css   Estilos responsive del ecualizador
+      queue-controls.ts        Interfaz para reproducir y editar la cola
+      queue-controls.css       Estilos responsive de la cola
       player-core.ts            Estado, reproducción y cola
 package.json
 tsconfig.json
@@ -41,7 +47,7 @@ tsconfig.json
 
 `src/shared/types.ts` es la fuente común de `Track`, `Playlist`, `User`, `PlayerState` y `PlayerEngine`. La UI depende de la interfaz `PlayerEngine`, no de la clase concreta del motor, por lo que puede probarse con una implementación mock. El motor y el catálogo usan los mismos tipos.
 
-`createCatalog()` y `createToneSample()` aportan datos y medios de prueba sin servicios externos. El botón **Importar archivos** acepta selecciones múltiples de audio y vídeo, añade las pistas importadas al final de la cola y comienza a reproducir la primera. `AudioProcessor` conecta el elemento multimedia con Web Audio API para análisis de frecuencias y cinco bandas de ecualización.
+`createCatalog()` y `createToneSample()` aportan datos y medios de prueba sin servicios externos. La muestra de vídeo valida que el WebM generado se pueda decodificar y usa un flujo de lienzo con duración y búsqueda sincronizadas como alternativa. El botón **Importar archivos** acepta selecciones múltiples de audio y vídeo, añade las pistas importadas al final de la cola y comienza a reproducir la primera. `AudioProcessor` conecta el elemento multimedia con Web Audio API; `FrequencyVisualizer` muestra el espectro en tiempo real mientras se reproduce. La conexión de audio se crea al iniciar la primera reproducción y se reanuda desde la acción del usuario.
 
 ## Instalación y ejecución
 
@@ -68,9 +74,11 @@ La aplicación de demostración no requiere credenciales. `.env.example` reserva
 
 - Reproducción y pausa de audio y vídeo, estados de carga/error/fin, navegación, aleatorio y repetición.
 - Cola, búsqueda temporal, volumen y silencio.
+- Panel de cola para reproducir, reordenar, quitar pistas y vaciarla.
 - Tres playlists de muestra y generación local de clips de audio y vídeo.
 - Importación desde la interfaz de formatos comunes de audio y vídeo, con selección múltiple y reproducción desde la cola.
-- Módulo de Web Audio API con analizador de frecuencias y ecualizador de cinco bandas. Su conexión debe iniciarse desde una acción explícita del usuario por las políticas de reproducción del navegador.
+- Analizador de frecuencias conectado al reproductor y visualizador responsive en tiempo real.
+- Ecualizador interactivo de cinco bandas con ajuste de -12 a +12 dB.
 - Inicio de sesión, registro, perfil, preferencias y favoritos locales de demostración.
 
 La autenticación local usa Web Crypto API y `localStorage`; es únicamente una demo didáctica, no autenticación adecuada para producción.

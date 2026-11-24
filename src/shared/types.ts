@@ -1,7 +1,22 @@
 export type MediaKind = "audio" | "video";
 export type RepeatMode = "off" | "all" | "one";
 export type PlaybackPhase = "idle" | "loading" | "playing" | "paused" | "ended" | "error";
-export type MediaSource = string | (() => Promise<string>);
+export interface LiveMediaPlayback {
+  stream: MediaStream;
+  setCurrentTime(time: number): void;
+  dispose(): void;
+}
+
+export interface StreamMediaSource {
+  kind: "stream";
+  duration: number;
+  create(): LiveMediaPlayback;
+}
+
+export type ResolvedMediaSource = string | StreamMediaSource;
+export type MediaSource = ResolvedMediaSource | (() => Promise<ResolvedMediaSource>);
+export const EQUALIZER_BANDS = [60, 250, 1_000, 4_000, 16_000] as const;
+export type EqualizerBand = (typeof EQUALIZER_BANDS)[number];
 
 export interface Track {
   id: string;
@@ -36,10 +51,15 @@ export interface PlayerState {
   repeatMode: RepeatMode;
   shuffle: boolean;
   error: string | null;
+  audioProcessingError: string | null;
+  equalizerGains: Record<EqualizerBand, number>;
 }
 
 export interface PlayerEngine {
   getSnapshot(): PlayerState;
+  getFrequencyData(): Uint8Array | null;
+  getQueueTracks(): Track[];
+  setEqualizerGain(frequency: EqualizerBand, gain: number): void;
   subscribe(listener: (state: PlayerState) => void): () => void;
   play(item?: Track, queue?: string[]): Promise<void>;
   togglePlay(): Promise<void>;
@@ -59,6 +79,7 @@ export interface PlayerEngine {
   removeFromQueue(index: number): boolean;
   moveQueueItem(fromIndex: number, toIndex: number): boolean;
   clearQueue(): void;
+  dispose(): Promise<void>;
 }
 
 export interface UserPreferences {

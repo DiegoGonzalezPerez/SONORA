@@ -1,0 +1,135 @@
+.queue-panel {
+  margin: 0 5px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 12px;
+  background: #17191a;
+}
+
+.queue-details {
+  padding: 12px 15px;
+}
+
+.queue-details summary {
+  color: #e7e4e9;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.queue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 8px;
+}
+
+.queue-count {
+  color: #a4a0a8;
+  font-size: 10px;
+}
+
+.queue-clear,
+.queue-actions button {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 7px;
+  background: #202223;
+  color: #c9c6cd;
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.queue-clear {
+  padding: 6px 9px;
+}
+
+.queue-clear:disabled,
+.queue-actions button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.queue-list {
+  display: grid;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.queue-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+
+.queue-item.current {
+  background: rgba(195, 242, 118, 0.08);
+}
+
+.queue-play {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #c3f276;
+  cursor: pointer;
+}
+
+.queue-track-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.queue-track-copy strong,
+.queue-track-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.queue-track-copy strong {
+  color: #e7e4e9;
+  font-size: 10px;
+}
+
+.queue-track-copy span {
+  color: #96939a;
+  font-size: 9px;
+}
+
+.queue-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.queue-actions button {
+  width: 25px;
+  height: 25px;
+  padding: 0;
+}
+
+.queue-actions button:hover:not(:disabled),
+.queue-clear:hover:not(:disabled) {
+  border-color: rgba(195, 242, 118, 0.35);
+  color: #c3f276;
+}
+
+@media (max-width: 480px) {
+  .queue-panel {
+    margin-right: 1px;
+    margin-left: 1px;
+  }
+
+  .queue-details {
+    padding: 10px;
+  }
+}

@@ -1,3 +1,5 @@
+import type { LiveMediaPlayback, ResolvedMediaSource, StreamMediaSource } from "../../shared/types";
+
 const sampleRate = 22_050;
 
 export function createToneSample(frequency: number, seconds: number): string {
@@ -34,14 +36,82 @@ function writeText(view: DataView, offset: number, value: string): void {
   }
 }
 
-export function createDemoVideoSource(): () => Promise<string> {
-  let sourcePromise: Promise<string> | null = null;
+export function createDemoVideoSource(): () => Promise<ResolvedMediaSource> {
+  let sourcePromise: Promise<ResolvedMediaSource> | null = null;
   return () => {
-    sourcePromise ??= recordDemoVideo().then((url) => {
-      window.addEventListener("pagehide", () => URL.revokeObjectURL(url), { once: true });
-      return url;
+    sourcePromise ??= recordDemoVideo().then(async (url) => {
+      if (await canPlayDemoVideo(url)) {
+        window.addEventListener("pagehide", () => URL.revokeObjectURL(url), { once: true });
+        return url;
+      }
+      URL.revokeObjectURL(url);
+      return createCanvasVideoSource(6);
+    }).catch((error: unknown) => {
+      if (typeof HTMLCanvasElement.prototype.captureStream === "function") {
+        return createCanvasVideoSource(6);
+      }
+      throw error;
     });
     return sourcePromise;
+  };
+}
+
+function canPlayDemoVideo(url: string): Promise<boolean> {
+  const video = document.createElement("video");
+  video.preload = "auto";
+  video.muted = true;
+
+  return new Promise((resolve) => {
+    let timeout = 0;
+    const finish = (playable: boolean): void => {
+      window.clearTimeout(timeout);
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      resolve(playable);
+    };
+
+    video.addEventListener("canplay", () => finish(true), { once: true });
+    video.addEventListener("error", () => finish(false), { once: true });
+    timeout = window.setTimeout(() => finish(false), 5_000);
+    video.src = url;
+    video.load();
+  });
+}
+
+function createCanvasVideoSource(duration: number): StreamMediaSource {
+  return {
+    kind: "stream",
+    duration,
+    create: () => createCanvasVideoPlayback(duration),
+  };
+}
+
+function createCanvasVideoPlayback(duration: number): LiveMediaPlayback {
+  const canvas = document.createElement("canvas");
+  canvas.width = 960;
+  canvas.height = 540;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("No se pudo preparar el lienzo para la muestra de vídeo.");
+
+  const stream = canvas.captureStream(24);
+  let currentTime = 0;
+  let frameId = 0;
+
+  const drawFrame = (): void => {
+    const progress = Math.max(0, Math.min(currentTime / duration, 1));
+    drawDemoFrame(canvas, context, progress);
+    frameId = requestAnimationFrame(drawFrame);
+  };
+
+  drawFrame();
+  return {
+    stream,
+    setCurrentTime: (time) => { currentTime = time; },
+    dispose: () => {
+      cancelAnimationFrame(frameId);
+      stream.getTracks().forEach((track) => track.stop());
+    },
   };
 }
 
@@ -105,29 +175,7 @@ async function recordDemoVideo(): Promise<string> {
     const startedAt = performance.now();
     const drawFrame = (now: number): void => {
       const progress = ((now - startedAt) / 6_000) % 1;
-      const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
-      gradient.addColorStop(0, "#261b43");
-      gradient.addColorStop(0.52, "#b24f69");
-      gradient.addColorStop(1, "#f1a86c");
-      context.fillStyle = gradient;
-      context.fillRect(0, 0, canvas.width, canvas.height);
-
-      const centerX = canvas.width * (0.32 + progress * 0.36);
-      const centerY = canvas.height * (0.5 + Math.sin(progress * Math.PI * 2) * 0.13);
-      const radius = 72 + Math.sin(progress * Math.PI * 4) * 10;
-      const glow = context.createRadialGradient(centerX, centerY, 8, centerX, centerY, radius * 2.8);
-      glow.addColorStop(0, "rgba(255, 226, 183, 0.95)");
-      glow.addColorStop(1, "rgba(255, 226, 183, 0)");
-      context.fillStyle = glow;
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.beginPath();
-      context.arc(centerX, centerY, radius, 0, Math.PI * 2);
-      context.fillStyle = "rgba(255, 239, 211, 0.72)";
-      context.fill();
-      context.fillStyle = "rgba(255,255,255,0.84)";
-      context.font = "500 28px Segoe UI, sans-serif";
-      context.fillText("SONORA · LUZ EN MOVIMIENTO", 48, canvas.height - 48);
-
+      drawDemoFrame(canvas, context, progress);
       frameId = requestAnimationFrame(drawFrame);
     };
 
@@ -140,4 +188,29 @@ async function recordDemoVideo(): Promise<string> {
       reject(error instanceof Error ? error : new Error("No se pudo iniciar la grabación de la muestra de vídeo."));
     }
   });
+}
+
+function drawDemoFrame(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, progress: number): void {
+  const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+  gradient.addColorStop(0, "#261b43");
+  gradient.addColorStop(0.52, "#b24f69");
+  gradient.addColorStop(1, "#f1a86c");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  const centerX = canvas.width * (0.32 + progress * 0.36);
+  const centerY = canvas.height * (0.5 + Math.sin(progress * Math.PI * 2) * 0.13);
+  const radius = 72 + Math.sin(progress * Math.PI * 4) * 10;
+  const glow = context.createRadialGradient(centerX, centerY, 8, centerX, centerY, radius * 2.8);
+  glow.addColorStop(0, "rgba(255, 226, 183, 0.95)");
+  glow.addColorStop(1, "rgba(255, 226, 183, 0)");
+  context.fillStyle = glow;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.beginPath();
+  context.arc(centerX, centerY, radius, 0, Math.PI * 2);
+  context.fillStyle = "rgba(255, 239, 211, 0.72)";
+  context.fill();
+  context.fillStyle = "rgba(255,255,255,0.84)";
+  context.font = "500 28px Segoe UI, sans-serif";
+  context.fillText("SONORA · LUZ EN MOVIMIENTO", 48, canvas.height - 48);
 }

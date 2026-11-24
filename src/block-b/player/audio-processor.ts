@@ -1,3 +1,5 @@
+import type { EqualizerBand } from "../../shared/types";
+
 const equalizerBands = [
   { frequency: 60, type: "lowshelf" },
   { frequency: 250, type: "peaking" },
@@ -5,8 +7,6 @@ const equalizerBands = [
   { frequency: 4_000, type: "peaking" },
   { frequency: 16_000, type: "highshelf" },
 ] as const satisfies readonly { frequency: number; type: BiquadFilterType }[];
-
-export type EqualizerBand = (typeof equalizerBands)[number]["frequency"];
 
 export class AudioProcessor {
   private constructor(

@@ -1,10 +1,25 @@
-import type { MediaItem, PlayerEngine, PlayerState, RepeatMode } from "../../shared/types";
+import {
+  EQUALIZER_BANDS,
+  type EqualizerBand,
+  type LiveMediaPlayback,
+  type MediaItem,
+  type PlayerEngine,
+  type PlayerState,
+  type RepeatMode,
+} from "../../shared/types";
+import { AudioProcessor } from "./audio-processor";
 
 type StateListener = (state: PlayerState) => void;
 
 export class PlayerCore implements PlayerEngine {
   private readonly listeners = new Set<StateListener>();
   private readonly itemsById: Map<string, MediaItem>;
+  private audioProcessor: AudioProcessor | null = null;
+  private audioProcessorPromise: Promise<AudioProcessor | null> | null = null;
+  private livePlayback: LiveMediaPlayback | null = null;
+  private liveClockStartedAt = 0;
+  private liveClockTimer = 0;
+  private pendingLiveSeekTime: number | null = null;
   private state: PlayerState;
   private loadToken = 0;
   private loadedItemId: string | null = null;
@@ -24,13 +39,43 @@ export class PlayerCore implements PlayerEngine {
       repeatMode: "off",
       shuffle: false,
       error: null,
+      audioProcessingError: null,
+      equalizerGains: {
+        60: 0,
+        250: 0,
+        1_000: 0,
+        4_000: 0,
+        16_000: 0,
+      },
     };
     media.volume = this.state.volume;
     this.bindMediaEvents();
   }
 
   getSnapshot(): PlayerState {
-    return { ...this.state, queue: [...this.state.queue] };
+    return {
+      ...this.state,
+      queue: [...this.state.queue],
+      equalizerGains: { ...this.state.equalizerGains },
+    };
+  }
+
+  getFrequencyData(): Uint8Array | null {
+    return this.audioProcessor?.getFrequencyData() ?? null;
+  }
+
+  getQueueTracks(): MediaItem[] {
+    return this.state.queue
+      .map((id) => this.itemsById.get(id))
+      .filter((item): item is MediaItem => item !== undefined);
+  }
+
+  setEqualizerGain(frequency: EqualizerBand, gain: number): void {
+    if (!Number.isFinite(gain)) throw new Error("La ganancia del ecualizador debe ser un número finito.");
+    const boundedGain = Math.max(-12, Math.min(gain, 12));
+    this.state.equalizerGains[frequency] = boundedGain;
+    this.audioProcessor?.setGain(frequency, boundedGain);
+    this.emit();
   }
 
   subscribe(listener: StateListener): () => void {
@@ -48,6 +93,7 @@ export class PlayerCore implements PlayerEngine {
       || this.loadedItemId !== target.id;
     const requestToken = ++this.loadToken;
     if (item) {
+      this.pendingLiveSeekTime = null;
       this.itemsById.set(item.id, item);
       this.media.pause();
       this.state.queue = queue?.length ? [...queue] : this.state.queue;
@@ -70,6 +116,9 @@ export class PlayerCore implements PlayerEngine {
     this.emit();
 
     try {
+      await this.startAudioProcessing();
+      if (requestToken !== this.loadToken) return;
+
       if (!reloadSource) {
         await this.media.play();
         if (requestToken !== this.loadToken) return;
@@ -79,17 +128,39 @@ export class PlayerCore implements PlayerEngine {
       }
 
       const source = typeof target.source === "function" ? await target.source() : target.source;
-      if (!source.trim()) throw new Error("El medio seleccionado no tiene una fuente válida.");
       if (requestToken !== this.loadToken || this.state.currentItem?.id !== target.id) return;
-      this.media.src = source;
-      this.loadedItemId = target.id;
-      this.media.load();
+      if (typeof source === "string") {
+        if (!source.trim()) throw new Error("El medio seleccionado no tiene una fuente válida.");
+        this.disposeLivePlayback();
+        this.media.srcObject = null;
+        this.media.src = source;
+        this.loadedItemId = target.id;
+        this.state.duration = 0;
+        this.media.load();
+      } else {
+        if (!Number.isFinite(source.duration) || source.duration <= 0) {
+          throw new Error("La duración de la muestra de vídeo no es válida.");
+        }
+        this.disposeLivePlayback();
+        this.media.removeAttribute("src");
+        const playback = source.create();
+        this.livePlayback = playback;
+        this.media.srcObject = playback.stream;
+        this.loadedItemId = target.id;
+        this.state.duration = source.duration;
+        if (this.pendingLiveSeekTime !== null) {
+          this.state.currentTime = Math.min(this.pendingLiveSeekTime, source.duration);
+          playback.setCurrentTime(this.state.currentTime);
+          this.pendingLiveSeekTime = null;
+        }
+      }
       await this.media.play();
       if (requestToken !== this.loadToken) return;
       this.state.phase = "playing";
       this.emit();
     } catch (error) {
       if (requestToken !== this.loadToken) return;
+      this.disposeLivePlayback();
       this.setError(error instanceof Error ? error.message : "No se pudo iniciar la reproducción.");
     }
   }
@@ -102,8 +173,9 @@ export class PlayerCore implements PlayerEngine {
       this.emit();
       return;
     }
-    if (this.state.phase === "ended" && this.state.currentItem) {
-      this.media.currentTime = 0;
+    if (this.state.phase === "ended" && this.state.currentItem && !this.livePlayback) {
+      if (this.loadedItemId === this.state.currentItem.id) this.media.currentTime = 0;
+      this.state.currentTime = 0;
     }
     await this.play();
   }
@@ -119,6 +191,7 @@ export class PlayerCore implements PlayerEngine {
     const nextIndex = this.getNextIndex();
     if (nextIndex === null) {
       this.media.pause();
+      this.disposeLivePlayback();
       this.state.phase = "ended";
       this.emit();
       return;
@@ -151,7 +224,33 @@ export class PlayerCore implements PlayerEngine {
   seek(time: number): void {
     if (!Number.isFinite(time) || !this.state.currentItem || this.state.duration <= 0) return;
     const max = this.state.duration;
-    this.media.currentTime = Math.max(0, Math.min(time, max));
+    const targetTime = Math.max(0, Math.min(time, max));
+    if (this.livePlayback) {
+      this.state.currentTime = targetTime;
+      this.livePlayback.setCurrentTime(targetTime);
+      if (this.state.phase === "playing") {
+        this.liveClockStartedAt = performance.now() - targetTime * 1_000;
+      }
+      if (targetTime >= max) {
+        this.finishLivePlayback();
+      } else {
+        this.emit();
+      }
+      return;
+    }
+
+    if (
+      this.state.phase === "ended"
+      && this.loadedItemId !== this.state.currentItem.id
+    ) {
+      this.state.currentTime = targetTime;
+      this.pendingLiveSeekTime = targetTime;
+      this.emit();
+      void this.play();
+      return;
+    }
+
+    this.media.currentTime = targetTime;
     this.state.currentTime = this.media.currentTime;
     this.emit();
   }
@@ -264,26 +363,74 @@ export class PlayerCore implements PlayerEngine {
     this.emit();
   }
 
+  async dispose(): Promise<void> {
+    this.disposeLivePlayback();
+    const processor = this.audioProcessor ?? await this.audioProcessorPromise;
+    if (processor) await processor.dispose();
+  }
+
+  private async startAudioProcessing(): Promise<void> {
+    const processor = await this.getOrCreateAudioProcessor();
+    if (!processor) return;
+
+    try {
+      await processor.resume();
+      if (this.state.audioProcessingError) {
+        this.state.audioProcessingError = null;
+        this.emit();
+      }
+    } catch (error) {
+      this.state.audioProcessingError = messageFrom(error);
+      this.emit();
+    }
+  }
+
+  private getOrCreateAudioProcessor(): Promise<AudioProcessor | null> {
+    this.audioProcessorPromise ??= AudioProcessor.create(this.media)
+      .then((processor) => {
+        this.audioProcessor = processor;
+        EQUALIZER_BANDS.forEach((frequency) => {
+          processor.setGain(frequency, this.state.equalizerGains[frequency]);
+        });
+        return processor;
+      })
+      .catch((error: unknown) => {
+        this.state.audioProcessingError = messageFrom(error);
+        this.emit();
+        return null;
+      });
+    return this.audioProcessorPromise;
+  }
+
   private bindMediaEvents(): void {
     this.media.addEventListener("timeupdate", () => {
+      if (this.livePlayback) return;
       this.state.currentTime = this.media.currentTime || 0;
       this.emit();
     });
     this.media.addEventListener("loadedmetadata", () => {
-      this.state.duration = Number.isFinite(this.media.duration) ? this.media.duration : 0;
+      this.state.duration = this.livePlayback
+        ? this.state.duration
+        : Number.isFinite(this.media.duration) ? this.media.duration : 0;
       this.emit();
     });
     this.media.addEventListener("play", () => {
       this.state.phase = "playing";
+      if (this.livePlayback) this.startLiveClock();
       this.emit();
     });
     this.media.addEventListener("pause", () => {
+      this.stopLiveClock();
       if (this.state.phase !== "error" && this.state.phase !== "ended" && this.state.currentItem) {
         this.state.phase = "paused";
         this.emit();
       }
     });
     this.media.addEventListener("ended", () => {
+      if (this.livePlayback) {
+        this.finishLivePlayback();
+        return;
+      }
       if (this.state.repeatMode === "one") {
         this.media.currentTime = 0;
         void this.media.play().catch((error: unknown) => this.setError(messageFrom(error)));
@@ -323,6 +470,7 @@ export class PlayerCore implements PlayerEngine {
   }
 
   private setError(message: string): void {
+    this.disposeLivePlayback();
     this.state.phase = "error";
     this.state.error = message;
     this.emit();
@@ -331,6 +479,56 @@ export class PlayerCore implements PlayerEngine {
   private emit(): void {
     const snapshot = this.getSnapshot();
     this.listeners.forEach((listener) => listener(snapshot));
+  }
+
+  private startLiveClock(): void {
+    this.stopLiveClock();
+    this.liveClockStartedAt = performance.now() - this.state.currentTime * 1_000;
+    this.liveClockTimer = window.setInterval(() => {
+      if (!this.livePlayback) {
+        this.stopLiveClock();
+        return;
+      }
+
+      const currentTime = Math.min(
+        this.state.duration,
+        (performance.now() - this.liveClockStartedAt) / 1_000,
+      );
+      this.state.currentTime = currentTime;
+      this.livePlayback.setCurrentTime(currentTime);
+      if (currentTime >= this.state.duration) {
+        this.finishLivePlayback();
+      } else {
+        this.emit();
+      }
+    }, 100);
+  }
+
+  private finishLivePlayback(): void {
+    this.stopLiveClock();
+    this.state.currentTime = this.state.duration;
+    this.emit();
+    if (this.state.repeatMode === "one" && this.state.currentItem) {
+      void this.play(this.state.currentItem);
+      return;
+    }
+    void this.next();
+  }
+
+  private stopLiveClock(): void {
+    window.clearInterval(this.liveClockTimer);
+    this.liveClockTimer = 0;
+  }
+
+  private disposeLivePlayback(): void {
+    this.stopLiveClock();
+    if (!this.livePlayback) return;
+
+    const playback = this.livePlayback;
+    this.livePlayback = null;
+    this.loadedItemId = null;
+    this.media.srcObject = null;
+    playback.dispose();
   }
 }
 

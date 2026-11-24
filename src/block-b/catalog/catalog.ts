@@ -1,8 +1,8 @@
-import type { MediaItem, Playlist } from "../../shared/types";
+import type { MediaItem, Playlist, ResolvedMediaSource } from "../../shared/types";
 
 export function createCatalog(
   audioSources: [string, string],
-  videoSource: () => Promise<string>,
+  videoSource: () => Promise<ResolvedMediaSource>,
 ): { items: MediaItem[]; playlists: Playlist[] } {
   const items: MediaItem[] = [
     {
