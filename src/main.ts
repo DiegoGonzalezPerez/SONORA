@@ -1,6 +1,6 @@
 import "./block-a/style.css";
 import { AuthService } from "./block-a/auth/auth-service";
-import { WebCryptoAuthAdapter } from "./block-a/auth/web-crypto-auth";
+import { SupabaseAuthAdapter } from "./block-a/auth/supabase-auth";
 import { createCatalog } from "./block-b/catalog/catalog";
 import { createDemoVideoSource, createToneSample } from "./block-b/media/demo-media";
 import { PlayerCore } from "./block-b/player/player-core";
@@ -16,7 +16,7 @@ const video = document.querySelector<HTMLVideoElement>("#video-stage");
 if (!video) throw new Error("No se encontró el elemento de vídeo del reproductor.");
 
 const player = new PlayerCore(video, catalog.items);
-const auth = new AuthService(new WebCryptoAuthAdapter());
+const auth = new AuthService(new SupabaseAuthAdapter());
 const authView = new AuthView(auth);
 const app = new PlayerApp(catalog.items, catalog.playlists, player, auth);
 

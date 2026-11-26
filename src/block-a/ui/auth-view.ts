@@ -70,7 +70,6 @@ export class AuthView {
       void this.auth.register(username, email, password);
     });
 
-    requiredElement("demo-login").addEventListener("click", () => void this.auth.loginDemo());
     requiredElement("guest-login").addEventListener("click", () => {
       this.auth.continueAsGuest();
       this.close();
@@ -154,7 +153,13 @@ export class AuthView {
   private validateLoginField(id: string): boolean {
     const input = requiredElement(id) as HTMLInputElement;
     let message = "";
-    if (id === "login-identity" && !input.value.trim()) message = "Introduce tu email o usuario.";
+    if (id === "login-identity") {
+  if (!input.value.trim()) {
+    message = "Introduce tu correo electrónico.";
+  } else if (!input.validity.valid) {
+    message = "Introduce un correo electrónico válido.";
+  }
+}
     if (id === "login-password" && input.value.length === 0) message = "Introduce tu contraseña.";
     this.setFieldError(id, message);
     return message.length === 0;

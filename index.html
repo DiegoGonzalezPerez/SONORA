@@ -121,11 +121,11 @@
 
           <div id="login-panel" role="tabpanel">
             <h2 id="auth-title">Tu música, en tu perfil</h2>
-            <p class="auth-lead">Retoma tus preferencias y favoritos desde este dispositivo.</p>
+            <p class="auth-lead">Accede a tu música, favoritos y preferencias desde cualquier dispositivo.</p>
             <form id="login-form" novalidate>
               <label class="auth-field">
-                <span>Email o usuario</span>
-                <input id="login-identity" name="identity" type="text" autocomplete="username" placeholder="demo@sonora.local" />
+                <span>Correo electrónico</span>
+                <input id="login-identity" name="identity" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" />
                 <small class="field-error" data-error-for="login-identity"></small>
               </label>
               <label class="auth-field">
@@ -139,16 +139,13 @@
               <div id="login-message" class="auth-message" role="status" aria-live="polite"></div>
               <button id="login-submit" class="auth-submit" type="submit">Iniciar sesión</button>
             </form>
-            <button id="demo-login" class="demo-button" type="button">
-              <span aria-hidden="true">⚡</span>
-              <span><strong>Acceso rápido demo</strong><small>demo@sonora.local · Demo123!</small></span>
-            </button>
+            
             <button id="guest-login" class="guest-button" type="button">Continuar como invitado</button>
           </div>
 
           <div id="register-panel" role="tabpanel" hidden>
             <h2>Crea tu espacio SONORA</h2>
-            <p class="auth-lead">La cuenta queda guardada de forma local en este navegador.</p>
+            <p class="auth-lead">Crea tu cuenta y guarda tus preferencias musicales con SONORA.</p>
             <form id="register-form" novalidate>
               <label class="auth-field">
                 <span>Nombre de usuario</span>
