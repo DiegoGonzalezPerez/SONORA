@@ -1,5 +1,6 @@
 import type { AuthState, UserPreferences, UserProfile } from "./auth-types";
 import type { AuthAdapter } from "./web-crypto-auth";
+import { EmailConfirmationRequiredError } from "./supabase-auth";
 
 type AuthListener = (state: AuthState) => void;
 
@@ -42,18 +43,60 @@ export class AuthService {
     }
   }
 
-  async register(username: string, email: string, password: string): Promise<UserProfile | null> {
-    this.update({ status: "loading", error: null, success: null });
-    await this.waitForFeedback();
-    try {
-      const user = await this.adapter.register(username, email, password);
-      this.update({ status: "authenticated", user, success: "Cuenta creada y sesión iniciada." });
-      return user;
-    } catch (error) {
-      this.update({ status: "guest", error: messageFrom(error) });
+  
+async register(
+  username: string,
+  email: string,
+  password: string
+): Promise<UserProfile | null> {
+  this.update({
+    status: "loading",
+    error: null,
+    success: null,
+  });
+
+  await this.waitForFeedback();
+
+  try {
+    const user = await this.adapter.register(
+      username,
+      email,
+      password
+    );
+
+    this.update({
+      status: "authenticated",
+      user,
+      error: null,
+      success: "Cuenta creada y sesión iniciada.",
+    });
+
+    return user;
+
+  } catch (error) {
+    if (error instanceof EmailConfirmationRequiredError) {
+      this.update({
+        status: "guest",
+        user: null,
+        mode: "register",
+        error: null,
+        success: error.message,
+      });
+
       return null;
     }
+
+    this.update({
+      status: "guest",
+      user: null,
+      error: messageFrom(error),
+      success: null,
+    });
+
+    return null;
   }
+}
+
 
   async login(identity: string, password: string): Promise<UserProfile | null> {
     this.update({ status: "loading", error: null, success: null });

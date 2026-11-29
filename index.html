@@ -9,21 +9,42 @@
   </head>
   <body>
     <div class="app-shell">
-      <aside class="sidebar" aria-label="Biblioteca">
-        <a class="brand" href="#" aria-label="SONORA, inicio">
-          <span class="brand-mark" aria-hidden="true">S</span>
-          <span>SONORA</span>
-        </a>
+      
+<aside id="sidebar" class="sidebar" aria-label="Biblioteca">
+  <div class="sidebar-top">
+    <a class="brand" href="#" aria-label="SONORA, inicio">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>SONORA</span>
+    </a>
+
+    <button
+      id="mobile-menu-toggle"
+      class="mobile-menu-toggle"
+      type="button"
+      aria-label="Abrir menú de biblioteca"
+      aria-expanded="false"
+      aria-controls="mobile-menu-content"
+    >
+      <span aria-hidden="true">☰</span>
+    </button>
+  </div>
+
+  <div id="mobile-menu-content" class="mobile-menu-content">
+
         <div class="sidebar-heading">
           <span>Tu biblioteca</span>
           <span class="eyebrow">LOCAL</span>
         </div>
         <nav id="collection-list" class="collection-list" aria-label="Colecciones"></nav>
-        <div class="sidebar-note">
-          <span class="note-icon" aria-hidden="true">♫</span>
-          <p>Un espacio para escuchar y explorar tus medios.</p>
-        </div>
-      </aside>
+        <div id="user-playlists-container"></div>
+        
+    <div class="sidebar-note">
+      <span class="note-icon" aria-hidden="true">♫</span>
+      <p>Un espacio para escuchar y explorar tus medios.</p>
+    </div>
+  </div>
+</aside>
+
 
       <main class="main-content">
         <header class="topbar">
@@ -121,11 +142,11 @@
 
           <div id="login-panel" role="tabpanel">
             <h2 id="auth-title">Tu música, en tu perfil</h2>
-            <p class="auth-lead">Retoma tus preferencias y favoritos desde este dispositivo.</p>
+            <p class="auth-lead">Accede a tu música, favoritos y preferencias desde cualquier dispositivo.</p>
             <form id="login-form" novalidate>
               <label class="auth-field">
-                <span>Email o usuario</span>
-                <input id="login-identity" name="identity" type="text" autocomplete="username" placeholder="demo@sonora.local" />
+                <span>Correo electrónico</span>
+                <input id="login-identity" name="identity" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" />
                 <small class="field-error" data-error-for="login-identity"></small>
               </label>
               <label class="auth-field">
@@ -139,16 +160,13 @@
               <div id="login-message" class="auth-message" role="status" aria-live="polite"></div>
               <button id="login-submit" class="auth-submit" type="submit">Iniciar sesión</button>
             </form>
-            <button id="demo-login" class="demo-button" type="button">
-              <span aria-hidden="true">⚡</span>
-              <span><strong>Acceso rápido demo</strong><small>demo@sonora.local · Demo123!</small></span>
-            </button>
+            
             <button id="guest-login" class="guest-button" type="button">Continuar como invitado</button>
           </div>
 
           <div id="register-panel" role="tabpanel" hidden>
             <h2>Crea tu espacio SONORA</h2>
-            <p class="auth-lead">La cuenta queda guardada de forma local en este navegador.</p>
+            <p class="auth-lead">Crea tu cuenta y guarda tus preferencias musicales con SONORA.</p>
             <form id="register-form" novalidate>
               <label class="auth-field">
                 <span>Nombre de usuario</span>

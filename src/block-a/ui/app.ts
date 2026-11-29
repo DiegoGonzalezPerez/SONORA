@@ -1,5 +1,14 @@
 import type { MediaItem, PlayerEngine, PlayerState, Playlist, RepeatMode, UserPreferences } from "../../shared/types";
 import type { AuthService } from "../auth/auth-service";
+import { requestAddTrackToPlaylist } from "../playlists/playlist-events";
+
+import {
+  PLAYLIST_OPEN_EVENT,
+  type PlaylistOpenDetail,
+  requestRemoveTrackFromPlaylist,
+} from "../playlists/playlist-events";
+
+
 
 export class PlayerApp {
   private activePlaylist: Playlist;
@@ -8,6 +17,19 @@ export class PlayerApp {
   private readonly elements: Elements;
   private readonly unsubscribe: () => void;
   private noticeTimer = 0;
+  private activeUserPlaylistId: string | null = null;
+  private activeUserPlaylist: PlaylistOpenDetail | null = null;
+
+private readonly handleOpenPlaylist = (event: Event): void => {
+  const playlist = (
+    event as CustomEvent<PlaylistOpenDetail>
+  ).detail;
+
+  if (!playlist) return;
+
+  this.openUserPlaylist(playlist);
+};
+
 
   constructor(
     private readonly items: MediaItem[],
@@ -19,6 +41,12 @@ export class PlayerApp {
     this.visibleItems = this.items;
     this.elements = collectElements();
     this.bindControls();
+
+window.addEventListener(
+  PLAYLIST_OPEN_EVENT,
+  this.handleOpenPlaylist
+);
+
     this.renderPlaylists();
     this.renderItems();
     this.unsubscribe = this.player.subscribe((state) => this.renderPlayer(state));
@@ -33,6 +61,10 @@ export class PlayerApp {
   dispose(): void {
     this.unsubscribe();
     window.clearTimeout(this.noticeTimer);
+    window.removeEventListener(
+  PLAYLIST_OPEN_EVENT,
+  this.handleOpenPlaylist
+);
   }
 
   private bindControls(): void {
@@ -41,25 +73,77 @@ export class PlayerApp {
       if (button) this.selectPlaylist(button.dataset.playlistId ?? "");
     });
     this.elements.trackList.addEventListener("click", (event) => {
-      if ((event.target as HTMLElement).closest("[data-favorite-id]")) return;
+      
+if ((event.target as HTMLElement).closest(
+  "[data-favorite-id], [data-add-playlist-id], [data-remove-playlist-id]"
+)) return;
+
       const row = (event.target as HTMLElement).closest<HTMLElement>("[data-track-id]");
       if (row) void this.playItem(row.dataset.trackId ?? "");
     });
+
+this.elements.trackList.addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement)
+    .closest<HTMLButtonElement>("[data-remove-playlist-id]");
+
+  if (!button) return;
+
+  event.stopPropagation();
+
+  const trackId = button.dataset.removePlaylistId;
+  if (!trackId) return;
+
+  requestRemoveTrackFromPlaylist(trackId);
+});
+
+
+this.elements.trackList.addEventListener("click", (event) => {
+  const favorite = (event.target as HTMLElement)
+    .closest<HTMLButtonElement>("[data-favorite-id]");
+
+  if (!favorite) return;
+
+  event.stopPropagation();
+
+  void this.toggleFavorite(
+    favorite.dataset.favoriteId ?? ""
+  );
+});
+
     this.elements.trackList.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
-      if ((event.target as HTMLElement).closest("[data-favorite-id]")) return;
+      
+if ((event.target as HTMLElement).closest(
+  "[data-favorite-id], [data-add-playlist-id], [data-remove-playlist-id]"
+)) return;
+
       const row = (event.target as HTMLElement).closest<HTMLElement>("[data-track-id]");
       if (row) {
         event.preventDefault();
         void this.playItem(row.dataset.trackId ?? "");
       }
     });
-    this.elements.trackList.addEventListener("click", (event) => {
-      const favorite = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-favorite-id]");
-      if (!favorite) return;
-      event.stopPropagation();
-      void this.toggleFavorite(favorite.dataset.favoriteId ?? "");
-    });
+this.elements.trackList.addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement)
+    .closest<HTMLButtonElement>("[data-add-playlist-id]");
+
+  if (!button) return;
+
+  event.stopPropagation();
+
+  const trackId = button.dataset.addPlaylistId;
+
+  if (!trackId) return;
+
+  if (!this.auth.getSnapshot().user) {
+    this.auth.setMode("login");
+    document.getElementById("auth-button")?.click();
+    return;
+  }
+
+  requestAddTrackToPlaylist(trackId);
+});
+
     this.elements.featurePlay.addEventListener("click", () => {
       const firstItem = this.visibleItems[0];
       if (!firstItem) return;
@@ -84,7 +168,57 @@ export class PlayerApp {
     this.elements.muteButton.addEventListener("click", () => void this.persistCurrentPreferences());
   }
 
+
+private openUserPlaylist(playlist: PlaylistOpenDetail): void {
+  this.activeUserPlaylistId = playlist.id;
+  this.activeUserPlaylist = playlist;
+
+this.elements.collectionList
+  .querySelectorAll("[data-playlist-id]")
+  .forEach((button) => {
+    button.classList.remove("active");
+    button.setAttribute("aria-current", "false");
+  });
+
+  this.visibleItems = playlist.itemIds
+    .map((id) => this.items.find((item) => item.id === id))
+    .filter((item): item is MediaItem => item !== undefined);
+
+  this.elements.collectionName.textContent = playlist.name;
+  this.elements.catalogHeading.textContent = playlist.name;
+  this.elements.featureTitle.textContent = playlist.name;
+
+  this.elements.featureDescription.textContent =
+    playlist.description || "Tu selección personal de canciones.";
+
+  this.elements.catalogCount.textContent =
+    `${this.visibleItems.length} ${
+      this.visibleItems.length === 1 ? "pista" : "pistas"
+    }`;
+
+  this.player.setQueue(this.visibleItems.map((item) => item.id));
+
+  this.renderItems();
+
+
+if (this.visibleItems.length === 0) {
+  const emptyMessage = document.createElement("li");
+  emptyMessage.className = "playlist-empty-message";
+  emptyMessage.textContent =
+    "Esta playlist está vacía. Añade canciones desde Todo el catálogo.";
+
+  this.elements.trackList.append(emptyMessage);
+}
+
+  this.renderPlayer(this.player.getSnapshot());
+}
+
+
   private selectPlaylist(id: string): void {
+
+this.activeUserPlaylistId = null;
+    this.activeUserPlaylist = null;
+
     const playlist = this.playlists.find((entry) => entry.id === id);
     if (!playlist) return;
     this.activePlaylist = playlist;
@@ -99,6 +233,7 @@ export class PlayerApp {
     this.player.setQueue(this.visibleItems.map((item) => item.id));
     this.renderPlaylists();
     this.renderItems();
+    this.renderPlayer(this.player.getSnapshot());
   }
 
   private renderPlaylists(): void {
@@ -120,7 +255,25 @@ export class PlayerApp {
             <span class="track-copy"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.creator)}</span></span>
           </span>
           <span class="track-kind">${item.kind === "video" ? "Vídeo" : "Audio"}<button class="favorite-button${this.favoriteIds.has(item.id) ? " active" : ""}" type="button" data-favorite-id="${escapeAttribute(item.id)}" aria-label="${this.favoriteIds.has(item.id) ? "Quitar de favoritos" : "Añadir a favoritos"}" aria-pressed="${this.favoriteIds.has(item.id)}">${this.favoriteIds.has(item.id) ? "★" : "☆"}</button></span>
-          <span class="track-duration">${formatTime(item.duration)}</span>
+          
+<span class="track-duration">${formatTime(item.duration)}</span>
+<button class="add-to-playlist-button" type="button"
+  data-add-playlist-id="${escapeAttribute(item.id)}"
+  aria-label="Añadir ${escapeAttribute(item.title)} a una playlist"
+  title="Añadir a playlist">＋</button>
+
+
+${this.activeUserPlaylistId ? `
+  <button
+    class="remove-from-playlist-button"
+    type="button"
+    data-remove-playlist-id="${escapeAttribute(item.id)}"
+    title="Quitar de esta playlist"
+    aria-label="Quitar ${escapeAttribute(item.title)} de esta playlist"
+  >−</button>
+` : ""}
+
+
         </div>
       </li>
     `).join("");
@@ -175,9 +328,22 @@ export class PlayerApp {
     const item = state.currentItem;
     this.elements.nowTitle.textContent = item?.title ?? "Nada en reproducción";
     this.elements.nowCreator.textContent = item?.creator ?? "Elige una pista del catálogo";
-    this.elements.featureKind.textContent = item ? (item.kind === "video" ? "VÍDEO EN REPRODUCCIÓN" : "AUDIO EN REPRODUCCIÓN") : "SONORA ORIGINALS";
-    this.elements.featureTitle.textContent = item?.title ?? (this.activePlaylist.id === "all" ? "Tu próximo sonido favorito" : this.activePlaylist.name);
-    this.elements.featureDescription.textContent = item?.description ?? this.activePlaylist.description;
+    this.elements.featureKind.textContent = item
+      ? item.kind === "video"
+        ? "VÍDEO EN REPRODUCCIÓN"
+        : "AUDIO EN REPRODUCCIÓN"
+      : this.activeUserPlaylist
+        ? "MI PLAYLIST"
+        : "SONORA ORIGINALS";
+    this.elements.featureTitle.textContent =
+      item?.title ??
+      this.activeUserPlaylist?.name ??
+      (this.activePlaylist.id === "all" ? "Tu próximo sonido favorito" : this.activePlaylist.name);
+    this.elements.featureDescription.textContent =
+      item?.description ??
+      (this.activeUserPlaylist
+        ? this.activeUserPlaylist.description || "Tu selección personal de canciones."
+        : this.activePlaylist.description);
     this.elements.audioArtwork.hidden = item?.kind === "video";
     this.elements.videoStage.hidden = !item || item.kind !== "video";
     this.elements.videoStage.classList.toggle("is-playing", state.phase === "playing" && item?.kind === "video");

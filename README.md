@@ -1,6 +1,6 @@
 # SONORA
 
-SONORA es un reproductor web de audio y vídeo en TypeScript para la práctica universitaria de Multimedia. La aplicación actual reproduce medios locales de demostración, incluye una biblioteca responsive y ofrece autenticación local de prueba. El código se separa por bloques para permitir el trabajo en paralelo.
+SONORA es un reproductor web de audio y vídeo en TypeScript para la práctica universitaria de Multimedia. Incluye reproducción multimedia local, biblioteca responsive, playlists personales y autenticación con Supabase opcional. El código se separa por bloques para permitir el trabajo en paralelo.
 
 ## Requisitos
 
@@ -20,9 +20,16 @@ src/
       auth-service.ts
       auth-types.ts
       web-crypto-auth.ts
+      supabase-auth.ts
+      supabase-client.ts
+    playlists/
+      playlist-service.ts
+      playlist-events.ts
     ui/
       app.ts
       auth-view.ts
+      playlist-view.ts
+      mobile-menu.ts
     style.css
   block-b/                      Bloque B: medios y reproducción
     catalog/
@@ -68,7 +75,7 @@ npm run build
 npm run preview
 ```
 
-La aplicación de demostración no requiere credenciales. `.env.example` reserva los nombres de variables para una posible integración futura con Supabase; la autenticación actual es local y no lee esas variables. Al integrar Supabase, copia el ejemplo a `.env`, usa únicamente la clave pública `anon` en el cliente y configura las políticas RLS; nunca pongas una `service_role` en el frontend. `.env` está excluido de Git.
+La aplicación arranca sin credenciales: en ese caso, el inicio de sesión usa almacenamiento local para la demo y las playlists personales requieren Supabase. Para conectar el proyecto, copia `.env.example` a `.env.local` y configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` con los datos del proyecto. Usa únicamente la clave pública `anon` en el cliente y configura las políticas RLS; nunca pongas una `service_role` en el frontend. `.env.local` está excluido de Git.
 
 ## Funcionalidad actual
 
@@ -79,9 +86,9 @@ La aplicación de demostración no requiere credenciales. `.env.example` reserva
 - Importación desde la interfaz de formatos comunes de audio y vídeo, con selección múltiple y reproducción desde la cola.
 - Analizador de frecuencias conectado al reproductor y visualizador responsive en tiempo real.
 - Ecualizador interactivo de cinco bandas con ajuste de -12 a +12 dB.
-- Inicio de sesión, registro, perfil, preferencias y favoritos locales de demostración.
+- Inicio de sesión, registro, perfil, preferencias y favoritos con Supabase cuando está configurado, o localmente para la demo.
 
-La autenticación local usa Web Crypto API y `localStorage`; es únicamente una demo didáctica, no autenticación adecuada para producción.
+La autenticación local usa Web Crypto API y `localStorage`; es únicamente una demo didáctica, no autenticación adecuada para producción. Las playlists personales requieren un proyecto Supabase configurado y las tablas/políticas RLS correspondientes.
 
 El motor permite añadir pistas, quitar o reordenar elementos de la cola y vaciarla. Quitar de la cola la pista actual no detiene su reproducción; al vaciarla, la pista actual sigue sonando pero deja de formar parte de la cola.
 

@@ -28,3 +28,5 @@ Desktop.ini
 .idea/
 *.swp
 *.swo
+
+.env.local
