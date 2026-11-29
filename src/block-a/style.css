@@ -402,3 +402,711 @@ button { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+
+/* Playlists personales de SONORA */
+
+.user-playlists {
+  margin-top: 24px;
+  padding: 12px;
+  border-top: 1px solid #303330;
+}
+
+.playlist-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.playlist-header h2 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 15px;
+}
+
+#create-playlist {
+  background: #c1f477;
+  color: #151715;
+  border: none;
+  border-radius: 8px;
+  padding: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#create-playlist:hover {
+  background: #a9dc5e;
+}
+
+#playlist-list {
+  color: #aaaaaa;
+  font-size: 13px;
+}
+
+.playlist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #303330;
+}
+
+.playlist-item span {
+  overflow-wrap: anywhere;
+}
+
+.playlist-item button {
+  background: transparent;
+  border: 1px solid #555;
+  border-radius: 6px;
+  color: #ddd;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.playlist-item button:hover {
+  color: #ff8585;
+  border-color: #ff8585;
+}
+
+#playlist-message {
+  color: #c1f477;
+  font-size: 12px;
+}
+
+
+/* Botones de playlists personales */
+
+.playlist-name {
+  background: transparent;
+  border: none;
+  color: #dddddd;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 6px 0;
+  text-align: left;
+}
+
+.playlist-name:hover {
+  color: #c1f477;
+}
+
+
+/* Añadir canciones a playlists */
+
+.add-to-playlist-button {
+  background: transparent;
+  border: 1px solid #444;
+  border-radius: 8px;
+  color: #c1f477;
+  cursor: pointer;
+  font-size: 19px;
+  padding: 5px 9px;
+}
+
+.add-to-playlist-button:hover {
+  background: #c1f477;
+  color: #151715;
+}
+
+
+/* Ajuste de columnas del catálogo */
+
+.track-select {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr) 120px 65px 42px;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.track-select .add-to-playlist-button {
+  grid-column: 5;
+  grid-row: 1;
+  justify-self: center;
+}
+
+@media (max-width: 700px) {
+  .track-select {
+    grid-template-columns: 25px minmax(0, 1fr) 48px;
+    gap: 8px;
+  }
+
+  .track-select .add-to-playlist-button {
+    grid-column: 3;
+  }
+
+  .track-duration {
+    display: none;
+  }
+}
+
+
+.remove-from-playlist-button {
+  background: transparent;
+  border: 1px solid #d97777;
+  border-radius: 8px;
+  color: #ff9999;
+  cursor: pointer;
+  font-size: 19px;
+  padding: 5px 9px;
+}
+
+.remove-from-playlist-button:hover {
+  background: #d97777;
+  color: #151715;
+}
+
+
+/* Botones de playlists alineados */
+
+.track-select:has(.remove-from-playlist-button) {
+  grid-template-columns: 35px minmax(0, 1fr) 120px 55px 42px 42px;
+}
+
+.track-select .remove-from-playlist-button {
+  grid-column: 6;
+  grid-row: 1;
+  justify-self: center;
+}
+
+@media (max-width: 700px) {
+  .track-select:has(.remove-from-playlist-button) {
+    grid-template-columns: 25px minmax(0, 1fr) 42px 42px;
+  }
+
+  .track-select .add-to-playlist-button {
+    grid-column: 3;
+  }
+
+  .track-select .remove-from-playlist-button {
+    grid-column: 4;
+  }
+}
+
+
+/* Mensaje de playlists vacías */
+
+.playlist-empty-message {
+  list-style: none;
+  padding: 28px 20px;
+  text-align: center;
+  color: #a6a6a6;
+  background: #17191a;
+  border: 1px dashed #353a35;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+
+/* =========================================
+   SONORA - Ajustes responsive Bloque A
+   ========================================= */
+
+@media (max-width: 720px) {
+
+  /* La biblioteca se organiza en dos niveles */
+  .sidebar {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  /* Logo */
+  .brand {
+    margin: 0;
+    justify-self: start;
+  }
+
+  /* Navegación horizontal */
+  .collection-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .collection-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 10px 12px;
+  }
+
+  /* Playlists personales */
+  .user-playlists {
+    width: 100%;
+    margin-top: 0;
+    padding: 14px 0 0;
+    border-top: 1px solid #303330;
+  }
+
+  .playlist-header {
+    gap: 10px;
+  }
+
+  #create-playlist {
+    width: 100%;
+  }
+
+  .playlist-item {
+    min-height: 44px;
+  }
+
+  /* Contenido principal */
+  .main-content {
+    width: 100%;
+    margin: 0;
+  }
+}
+
+@media (max-width: 480px) {
+
+  .sidebar {
+    padding: 14px;
+  }
+
+  .collection-button {
+    padding: 9px;
+  }
+
+  .playlist-header h2 {
+    font-size: 14px;
+  }
+}
+
+
+/* =========================================
+   SONORA - Menú hamburguesa móvil
+   ========================================= */
+
+.sidebar-top {
+  display: contents;
+}
+
+.mobile-menu-toggle {
+  display: none;
+}
+
+.mobile-menu-content {
+  display: contents;
+}
+
+@media (max-width: 720px) {
+  .sidebar {
+    display: block;
+    padding: 14px 16px;
+  }
+
+  .sidebar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand {
+    margin: 0;
+  }
+
+  .mobile-menu-toggle {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #353a35;
+    border-radius: 10px;
+    background: #222525;
+    color: #c3f276;
+    cursor: pointer;
+    font-size: 23px;
+  }
+
+  .mobile-menu-content {
+    display: none;
+    padding-top: 16px;
+  }
+
+  .sidebar.menu-open .mobile-menu-content {
+    display: block;
+  }
+
+  .collection-list {
+    display: grid;
+    gap: 6px;
+  }
+
+  .collection-button {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 12px;
+    font-size: 13px;
+  }
+
+  .sidebar .user-playlists {
+    margin-top: 12px;
+  }
+}
+
+
+/* =========================================
+   SONORA - Pulido visual móvil
+   ========================================= */
+
+@media (max-width: 720px) {
+
+  /* Banner principal más compacto */
+  .feature {
+    min-height: 0;
+    padding: 18px;
+    gap: 16px;
+    border-radius: 16px;
+  }
+
+  .audio-artwork {
+    width: 82px;
+    height: 82px;
+    flex: 0 0 82px;
+  }
+
+  .artwork-orbit {
+    width: 68px;
+    height: 68px;
+  }
+
+  .artwork-disc {
+    width: 45px;
+    height: 45px;
+  }
+
+  .feature-copy {
+    min-width: 0;
+  }
+
+  .feature-copy h1 {
+    margin: 7px 0;
+    font-size: clamp(17px, 4.5vw, 23px);
+    line-height: 1.2;
+  }
+
+  .feature-copy p {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .feature-actions {
+    margin-top: 12px;
+  }
+
+  .catalog-section {
+    margin-top: 20px;
+  }
+}
+
+@media (max-width: 380px) {
+  .feature {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .audio-artwork {
+    width: 64px;
+    height: 64px;
+    flex-basis: 64px;
+  }
+
+  .artwork-orbit {
+    width: 54px;
+    height: 54px;
+  }
+
+  .artwork-disc {
+    width: 36px;
+    height: 36px;
+  }
+
+  .feature-copy h1 {
+    font-size: 17px;
+  }
+}
+
+
+/* SONORA - Canciones compactas en móvil */
+
+@media (max-width: 720px) {
+
+  .track-list-header {
+    display: none;
+  }
+
+  .track-list {
+    gap: 8px;
+  }
+
+  .track-select {
+    grid-template-columns: 24px minmax(0, 1fr) 40px;
+    grid-template-rows: auto auto;
+    column-gap: 8px;
+    row-gap: 3px;
+    min-height: 72px;
+    padding: 9px;
+    border: 1px solid #292d2a;
+    border-radius: 12px;
+    background: #181a1b;
+  }
+
+  .track-index {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .track-main {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .track-kind {
+    grid-column: 2;
+    grid-row: 2;
+    margin-left: 50px;
+    padding: 2px 6px;
+  }
+
+  .track-select .add-to-playlist-button {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: center;
+  }
+
+  .track-select:has(.remove-from-playlist-button) {
+    grid-template-columns: 24px minmax(0, 1fr) 38px 38px;
+  }
+
+  .track-select .remove-from-playlist-button {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: center;
+  }
+
+  .track-duration {
+    display: none;
+  }
+}
+
+
+/* =========================================
+   SONORA - Reproductor móvil compacto
+   ========================================= */
+
+@media (max-width: 720px) {
+
+  .player-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    min-height: 0;
+    gap: 8px 12px;
+    padding: 11px 14px;
+    border-radius: 16px;
+  }
+
+  .now-playing {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .mini-artwork {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
+
+  .playback {
+    display: contents;
+  }
+
+  .playback-controls {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  /* Ocultar controles secundarios solo en móvil */
+  #shuffle-button,
+  #repeat-button {
+    display: none;
+  }
+
+  .play-button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .timeline {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 8px;
+  }
+
+  .volume-control {
+    display: none;
+  }
+
+  .app-shell {
+    padding-bottom: 125px;
+  }
+}
+
+@media (max-width: 380px) {
+  .playback-controls {
+    gap: 6px;
+  }
+
+  .player-bar {
+    padding: 10px;
+  }
+}
+
+
+/* =========================================
+   SONORA - Playlists de escritorio
+   ========================================= */
+
+@media (min-width: 721px) {
+
+  .user-playlists {
+    padding: 16px 0 0;
+  }
+
+  .playlist-header h2 {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  #create-playlist {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .playlist-item {
+    gap: 6px;
+    padding: 6px 0;
+    border-bottom: 0;
+  }
+
+  .playlist-item .playlist-name {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 10px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: #222525;
+    color: #e9e9e9;
+    text-align: left;
+    font-weight: 600;
+    transition: background 150ms ease;
+  }
+
+  .playlist-item .playlist-name::before {
+    content: "♫";
+    display: inline-grid;
+    width: 26px;
+    height: 26px;
+    margin-right: 10px;
+    place-items: center;
+    border-radius: 7px;
+    background: #34442b;
+    color: #c3f276;
+  }
+
+  .playlist-item .playlist-name:hover {
+    background: #2b302a;
+    color: #c3f276;
+  }
+
+  .playlist-item button:not(.playlist-name) {
+    padding: 8px;
+    font-size: 11px;
+  }
+}
+
+
+/* =========================================
+   SONORA - Catálogo de escritorio
+   ========================================= */
+
+@media (min-width: 721px) {
+
+  .track-list {
+    gap: 7px;
+  }
+
+  .track-select {
+    border: 1px solid #292d2a;
+    border-radius: 11px;
+    background: #17191a;
+    transition:
+      background 160ms ease,
+      border-color 160ms ease,
+      transform 160ms ease;
+  }
+
+  .track-select:hover {
+    background: #222625;
+    border-color: rgba(195, 242, 118, 0.35);
+    transform: translateX(3px);
+  }
+
+  .track-select.favorite {
+    border-color: rgba(195, 242, 118, 0.22);
+  }
+
+  .track-select:focus-visible {
+    outline: 2px solid #c3f276;
+    outline-offset: 2px;
+  }
+}
+
+
+/* Playlist personal seleccionada */
+
+.playlist-item .playlist-name.active {
+  background: #2b3825;
+  color: #c3f276;
+  border-color: rgba(195, 242, 118, 0.4);
+  box-shadow: inset 3px 0 #c3f276;
+}
+
+.playlist-item .playlist-name.active::before {
+  background: #435d30;
+  color: #d7ff9a;
+}
+
+
+/* Espacio para evitar que el reproductor tape contenido */
+
+@media (min-width: 721px) {
+  .app-shell {
+    padding-bottom: 160px;
+  }
+
+  .catalog-section {
+    padding-bottom: 24px;
+  }
+}
+
+
+
+
+
+
+
+
+

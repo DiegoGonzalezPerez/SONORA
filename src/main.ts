@@ -6,6 +6,8 @@ import { createDemoVideoSource, createToneSample } from "./block-b/media/demo-me
 import { PlayerCore } from "./block-b/player/player-core";
 import { PlayerApp } from "./block-a/ui/app";
 import { AuthView } from "./block-a/ui/auth-view";
+import { PlaylistView } from "./block-a/ui/playlist-view";
+import { setupMobileMenu } from "./block-a/ui/mobile-menu";
 
 const catalog = createCatalog(
   [createToneSample(220, 8), createToneSample(329.63, 8)],
@@ -20,6 +22,26 @@ const auth = new AuthService(new SupabaseAuthAdapter());
 const authView = new AuthView(auth);
 const app = new PlayerApp(catalog.items, catalog.playlists, player, auth);
 
+const playlistContainer = document.getElementById(
+  "user-playlists-container"
+);
+
+if (!playlistContainer) {
+  throw new Error("No se encontró el contenedor de playlists.");
+}
+
+const playlistView = new PlaylistView(playlistContainer);
+
+auth.subscribe((state) => {
+  if (state.status === "authenticated" && state.user) {
+    void playlistView.load();
+  } else if (state.status === "guest") {
+    playlistContainer.querySelector("#playlist-list")!.textContent =
+      "Inicia sesión para ver tus playlists.";
+  }
+});
+
+
 void auth.restore();
 
 window.addEventListener("pagehide", () => {
@@ -29,3 +51,5 @@ window.addEventListener("pagehide", () => {
     if (typeof item.source === "string" && item.source.startsWith("blob:")) URL.revokeObjectURL(item.source);
   });
 });
+
+setupMobileMenu();
