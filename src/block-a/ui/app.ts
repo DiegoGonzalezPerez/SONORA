@@ -67,6 +67,29 @@ window.addEventListener(
 );
   }
 
+  addImportedItems(importedItems: MediaItem[]): void {
+    const newItems = importedItems.filter(
+      (item) => !this.items.some((existing) => existing.id === item.id),
+    );
+    if (newItems.length === 0) return;
+
+    this.items.push(...newItems);
+
+    const allItemsPlaylist = this.playlists.find((playlist) => playlist.id === "all");
+    if (allItemsPlaylist) {
+      const knownIds = new Set(allItemsPlaylist.itemIds);
+      newItems.forEach((item) => {
+        if (!knownIds.has(item.id)) allItemsPlaylist.itemIds.push(item.id);
+      });
+    }
+
+    if (!this.activeUserPlaylist && this.activePlaylist.id === "all") {
+      this.visibleItems = this.items;
+      this.elements.catalogCount.textContent = `${this.visibleItems.length} pistas`;
+      this.renderItems();
+    }
+  }
+
   private bindControls(): void {
     this.elements.collectionList.addEventListener("click", (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-playlist-id]");
@@ -196,8 +219,6 @@ this.elements.collectionList
       this.visibleItems.length === 1 ? "pista" : "pistas"
     }`;
 
-  this.player.setQueue(this.visibleItems.map((item) => item.id));
-
   this.renderItems();
 
 
@@ -230,7 +251,6 @@ this.activeUserPlaylistId = null;
     this.elements.featureTitle.textContent = playlist.name === "Todo el catálogo" ? "Tu próximo sonido favorito" : playlist.name;
     this.elements.featureDescription.textContent = playlist.description;
     this.elements.catalogCount.textContent = `${this.visibleItems.length} ${this.visibleItems.length === 1 ? "pista" : "pistas"}`;
-    this.player.setQueue(this.visibleItems.map((item) => item.id));
     this.renderPlaylists();
     this.renderItems();
     this.renderPlayer(this.player.getSnapshot());

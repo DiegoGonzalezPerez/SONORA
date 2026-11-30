@@ -3,6 +3,7 @@ node_modules/
 dist/
 coverage/
 .vite/
+.test-build/
 
 # Environment files (keep the checked-in template)
 .env

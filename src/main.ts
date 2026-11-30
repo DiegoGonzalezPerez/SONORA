@@ -33,7 +33,7 @@ const auth = new AuthService(
 );
 const authView = new AuthView(auth);
 const app = new PlayerApp(catalog.items, catalog.playlists, player, auth);
-const fileImporter = new FileImportController(player);
+const fileImporter = new FileImportController(player, (tracks) => app.addImportedItems(tracks));
 const frequencyVisualizer = new FrequencyVisualizer(player);
 const equalizerControls = new EqualizerControls(player);
 const queueControls = new QueueControls(player);

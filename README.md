@@ -54,7 +54,7 @@ tsconfig.json
 
 `src/shared/types.ts` es la fuente común de `Track`, `Playlist`, `User`, `PlayerState` y `PlayerEngine`. La UI depende de la interfaz `PlayerEngine`, no de la clase concreta del motor, por lo que puede probarse con una implementación mock. El motor y el catálogo usan los mismos tipos.
 
-`createCatalog()` y `createToneSample()` aportan datos y medios de prueba sin servicios externos. La muestra de vídeo valida que el WebM generado se pueda decodificar y usa un flujo de lienzo con duración y búsqueda sincronizadas como alternativa. El botón **Importar archivos** acepta selecciones múltiples de audio y vídeo, añade las pistas importadas al final de la cola y comienza a reproducir la primera. `AudioProcessor` conecta el elemento multimedia con Web Audio API; `FrequencyVisualizer` muestra el espectro en tiempo real mientras se reproduce. La conexión de audio se crea al iniciar la primera reproducción y se reanuda desde la acción del usuario.
+`createCatalog()` y `createToneSample()` aportan datos y medios de prueba sin servicios externos. La muestra de vídeo valida que el WebM generado se pueda decodificar y usa un flujo de lienzo con duración y búsqueda sincronizadas como alternativa. El botón **Importar archivos** acepta selecciones múltiples de audio y vídeo, comprueba que el navegador pueda leer sus metadatos, rechaza archivos corruptos/no compatibles y añade solo los válidos al final de la cola y al catálogo local. Comienza a reproducir el primer archivo válido. Las importaciones permanecen disponibles en **Todo el catálogo** durante la sesión actual. `AudioProcessor` conecta el elemento multimedia con Web Audio API; `FrequencyVisualizer` muestra el espectro en tiempo real mientras se reproduce. La conexión de audio se crea al iniciar la primera reproducción y se reanuda desde la acción del usuario.
 
 ## Instalación y ejecución
 
@@ -70,10 +70,13 @@ Abre la URL que muestra Vite, normalmente `http://localhost:5173`.
 Para validar tipos y crear la versión de producción:
 
 ```bash
+npm test
 npm run typecheck
 npm run build
 npm run preview
 ```
+
+`npm test` ejecuta las pruebas de importación y liberación de archivos locales con el test runner integrado de Node.js.
 
 La aplicación arranca sin credenciales: en ese caso, el inicio de sesión usa almacenamiento local para la demo y las playlists personales requieren Supabase. Para conectar el proyecto, copia `.env.example` a `.env.local` y configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` con los datos del proyecto. Usa únicamente la clave pública `anon` en el cliente y configura las políticas RLS; nunca pongas una `service_role` en el frontend. `.env.local` está excluido de Git.
 

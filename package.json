@@ -7,7 +7,8 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "tsc --target ES2022 --module ESNext --moduleResolution Bundler --rootDir src --outDir .test-build --noEmit false --allowImportingTsExtensions false src/block-b/media/file-importer.ts && node --test"
   },
   "devDependencies": {
     "typescript": "5.7.3",
