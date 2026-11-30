@@ -14,6 +14,7 @@ import { PlayerApp } from "./block-a/ui/app";
 import { AuthView } from "./block-a/ui/auth-view";
 import { PlaylistView } from "./block-a/ui/playlist-view";
 import { setupMobileMenu } from "./block-a/ui/mobile-menu";
+import { setupNavigation } from "./block-a/ui/navigation";
 
 import "./block-b/player/equalizer-controls.css";
 import "./block-b/player/frequency-visualizer.css";
@@ -77,3 +78,5 @@ window.addEventListener("pagehide", () => {
 });
 
 setupMobileMenu();
+
+setupNavigation();
