@@ -69,6 +69,18 @@ export class EqualizerControls {
   }
 
   private render(state: PlayerState): void {
+    const available = state.audioProcessingAvailable;
+    this.panel.classList.toggle("is-disabled", !available);
+    this.panel.setAttribute("aria-label", available
+      ? "Ecualizador de audio"
+      : "Ecualizador no disponible para esta pista");
+    const description = this.panel.querySelector<HTMLParagraphElement>(".equalizer-description");
+    if (description) {
+      description.textContent = available
+        ? "Ajusta cinco bandas entre -12 y +12 dB."
+        : "No disponible para esta pista; se está reproduciendo en modo directo.";
+    }
+
     EQUALIZER_BANDS.forEach((frequency) => {
       const gain = state.equalizerGains[frequency];
       const slider = this.sliders.get(frequency);
@@ -76,6 +88,7 @@ export class EqualizerControls {
       if (!slider || !output) return;
 
       slider.value = String(gain);
+      slider.disabled = !available;
       output.textContent = `${gain > 0 ? "+" : ""}${gain.toFixed(1)} dB`;
     });
   }

@@ -33,6 +33,7 @@ export class WebCryptoAuthAdapter implements AuthAdapter {
       preferences: {
         volume: 0.72,
         muted: false,
+        mutePreferenceExplicit: false,
         repeatMode: "off",
         shuffle: false,
         lastMediaId: null,
@@ -101,6 +102,7 @@ export class WebCryptoAuthAdapter implements AuthAdapter {
     const updated = await this.updatePreferences(profile.id, {
       volume: 0.68,
       muted: false,
+      mutePreferenceExplicit: false,
       repeatMode: "all",
       shuffle: false,
       lastMediaId: "noche-electrica",

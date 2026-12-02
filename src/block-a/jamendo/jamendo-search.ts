@@ -4,10 +4,12 @@ import { searchJamendo } from "./jamendo-service";
 import { requestAddTrackToPlaylist } from "../playlists/playlist-events";
 
 import { JamendoRegistry } from "./jamendo-registry";
+import type { PlayerEngine } from "../../shared/types";
 
 
 export function setupJamendoSearch(
-  registry: JamendoRegistry
+  registry: JamendoRegistry,
+  player: PlayerEngine,
 ): void {
   const input = document.querySelector<HTMLInputElement>(
     "#sonora-search-input"
@@ -143,6 +145,45 @@ export function setupJamendoSearch(
         duration.textContent =
           `${minutes}:${String(seconds).padStart(2, "0")}`;
 
+        const previewStatus = document.createElement("span");
+        previewStatus.className = "sonora-jamendo-play-status";
+        previewStatus.setAttribute("role", "status");
+        previewStatus.hidden = true;
+
+        const previewButton = document.createElement("button");
+        previewButton.type = "button";
+        previewButton.className = "sonora-jamendo-play";
+        previewButton.textContent = "▶ Probar";
+        previewButton.setAttribute(
+          "aria-label",
+          `Escuchar ${track.title}`,
+        );
+        previewButton.addEventListener("click", () => {
+          previewButton.disabled = true;
+          previewButton.textContent = "Cargando…";
+          previewStatus.hidden = true;
+          previewStatus.textContent = "";
+          registry.register(track);
+
+          void player.play(track)
+            .then(() => {
+              const error = player.getSnapshot().error;
+              if (error) {
+                previewStatus.textContent = error;
+                previewStatus.hidden = false;
+              }
+            })
+            .catch((error: unknown) => {
+              previewStatus.textContent = error instanceof Error
+                ? error.message
+                : "No se pudo reproducir esta canción.";
+              previewStatus.hidden = false;
+            })
+            .finally(() => {
+              previewButton.disabled = false;
+              previewButton.textContent = "▶ Probar";
+            });
+        });
 
 const addButton = document.createElement("button");
 
@@ -157,15 +198,14 @@ addButton.setAttribute(
 
 
 addButton.addEventListener("click", () => {
-  // Registrar la canción para que SONORA la reconozca.
   registry.register(track);
 
-  // Abrir el sistema de playlists existente.
   requestAddTrackToPlaylist(track.id);
 });
 
 
-card.append(artwork, info, duration, addButton);
+info.append(previewStatus);
+card.append(artwork, info, duration, previewButton, addButton);
 list.append(card);
 
       }

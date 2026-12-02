@@ -12,6 +12,7 @@ import { PlayerCore } from "./block-b/player/player-core";
 import { QueueControls } from "./block-b/player/queue-controls";
 import { PlayerApp } from "./block-a/ui/app";
 import { AuthView } from "./block-a/ui/auth-view";
+import { KaraokeView } from "./block-a/ui/karaoke-view";
 import { PlaylistView } from "./block-a/ui/playlist-view";
 import { setupMobileMenu } from "./block-a/ui/mobile-menu";
 import { setupNavigation } from "./block-a/ui/navigation";
@@ -42,8 +43,9 @@ const auth = new AuthService(
 );
 const authView = new AuthView(auth);
 const app = new PlayerApp(catalog.items, catalog.playlists, player, auth);
+const karaokeView = new KaraokeView(player);
 const fileImporter = new FileImportController(player, (tracks) => app.addImportedItems(tracks));
-setupLocalMusic(player);
+setupLocalMusic(player, auth);
 const frequencyVisualizer = new FrequencyVisualizer(player);
 const equalizerControls = new EqualizerControls(player);
 const queueControls = new QueueControls(player);
@@ -143,6 +145,7 @@ void auth.restore();
 
 window.addEventListener("pagehide", () => {
   app.dispose();
+  karaokeView.dispose();
   authView.dispose();
   fileImporter.dispose();
   frequencyVisualizer.dispose();
@@ -158,4 +161,4 @@ setupMobileMenu();
 
 setupNavigation();
 
-setupJamendoSearch(jamendoRegistry);
+setupJamendoSearch(jamendoRegistry, player);

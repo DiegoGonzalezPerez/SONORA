@@ -26,6 +26,8 @@ src/
       jamendo-search.ts          Búsqueda online y acciones de resultados
       jamendo-service.ts         Consulta y conversión del catálogo Jamendo
       jamendo-registry.ts        Registro de pistas online para UI y motor
+    lyrics/
+      lyrics-parser.ts           Lectura de archivos LRC y texto normal
     playlists/
       playlist-service.ts
       playlist-events.ts
@@ -33,6 +35,7 @@ src/
       app.ts
       auth-view.ts
       playlist-view.ts
+      karaoke-view.ts            Vista de letras sincronizadas o normales
       mobile-menu.ts
       navigation.ts
       local-music.ts
@@ -84,7 +87,9 @@ npm run preview
 
 `npm test` ejecuta las pruebas del importador, la búsqueda Jamendo y la carga de fuentes online con el test runner integrado de Node.js.
 
-La aplicación arranca sin credenciales: en ese caso, el inicio de sesión usa almacenamiento local para la demo y las playlists personales requieren Supabase. Para conectar el proyecto, copia `.env.example` a `.env.local` y configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` con los datos del proyecto. Para habilitar la búsqueda en Jamendo, registra una aplicación en [Jamendo Developer Portal](https://devportal.jamendo.com/) y configura `VITE_JAMENDO_CLIENT_ID`. Es un identificador público, no una clave secreta. Usa únicamente la clave pública `anon` en el cliente y configura las políticas RLS; nunca pongas una `service_role` en el frontend. `.env.local` está excluido de Git.
+La aplicación arranca sin credenciales: en ese caso, el inicio de sesión usa almacenamiento local para la demo y las playlists personales requieren Supabase. Para conectar el proyecto, copia `.env.example` a `.env.local` y configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` con los datos del proyecto. En Supabase, ejecuta el SQL de `supabase/migrations/20261202180000_create_playlists.sql` desde **SQL Editor** para crear la tabla de playlists con RLS y permisos por usuario. Para habilitar la búsqueda en Jamendo, registra una aplicación en [Jamendo Developer Portal](https://devportal.jamendo.com/) y configura `VITE_JAMENDO_CLIENT_ID`. Es un identificador público, no una clave secreta. Usa únicamente una clave pública `anon` o `publishable` en el cliente; nunca pongas una `service_role` o una clave `secret` en el frontend. `.env.local` está excluido de Git.
+
+La sección **Karaoke** busca automáticamente la letra de la pista actual en LRCLIB. Si hay letras sincronizadas, resalta la línea correspondiente al tiempo de reproducción; si solo hay texto plano, lo muestra sin sincronización. Si no encuentra una coincidencia, indica que la letra no está disponible. La consulta envía a LRCLIB el título, el artista y la duración de la pista; nunca envía el audio. No requiere variables ni claves nuevas en `.env.local`. LRCLIB es una fuente externa: antes de distribuir públicamente letras o la aplicación, revisa las condiciones y permisos aplicables.
 
 ## Funcionalidad actual
 
@@ -93,7 +98,13 @@ La aplicación arranca sin credenciales: en ese caso, el inicio de sesión usa a
 - Panel de cola para reproducir, reordenar, quitar pistas y vaciarla.
 - Tres playlists de muestra y generación local de clips de audio y vídeo.
 - Importación desde la interfaz de formatos comunes de audio y vídeo, con selección múltiple y reproducción desde la cola.
+- Cada archivo local importado puede añadirse directamente a una playlist desde **Mi música**.
+- Los vídeos se muestran en Estudio mientras se reproducen; al pulsar el título de la pista en el reproductor inferior se abre esa sección.
+- En Estudio puedes ampliar el reproductor de vídeo a pantalla completa y volver al tamaño normal con el mismo botón o con Escape.
 - Búsqueda de música independiente en Jamendo, enlace a la ficha del proveedor y su licencia, y opción de añadir pistas a playlists.
+- Los resultados de **Explorar** se pueden reproducir para probarlos; no hace falta guardarlos en una playlist.
+- La sección **Karaoke** busca letras automáticamente en LRCLIB, las muestra en grande y sincroniza la línea actual cuando hay marcas de tiempo. Se abre desde el icono del micrófono en la navegación o junto al volumen del reproductor.
+- Si Jamendo no permite procesar una pista por CORS, SONORA intenta reproducirla en modo directo y avisa; esa pista no tendrá ecualizador ni visualizador.
 - Analizador de frecuencias conectado al reproductor y visualizador responsive en tiempo real.
 - Ecualizador interactivo de cinco bandas con ajuste de -12 a +12 dB.
 - Inicio de sesión, registro, perfil, preferencias y favoritos con Supabase cuando está configurado, o localmente para la demo.

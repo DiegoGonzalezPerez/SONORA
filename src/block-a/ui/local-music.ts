@@ -1,7 +1,9 @@
 
 import type { PlayerEngine, Track } from "../../shared/types";
+import type { AuthService } from "../auth/auth-service";
+import { requestAddTrackToPlaylist } from "../playlists/playlist-events";
 
-export function setupLocalMusic(player: PlayerEngine): void {
+export function setupLocalMusic(player: PlayerEngine, auth: AuthService): void {
   const list = document.getElementById("sonora-local-files-list");
   const count = document.getElementById("sonora-local-files-count");
 
@@ -67,7 +69,30 @@ export function setupLocalMusic(player: PlayerEngine): void {
         });
       });
 
-      row.append(artwork, info, playButton);
+      const addButton = document.createElement("button");
+      addButton.type = "button";
+      addButton.className = "sonora-local-file-add";
+      addButton.textContent = "＋";
+      addButton.title = "Añadir a una playlist";
+      addButton.setAttribute(
+        "aria-label",
+        `Añadir ${track.title} a una playlist`,
+      );
+      addButton.addEventListener("click", () => {
+        if (!auth.getSnapshot().user) {
+          auth.setMode("login");
+          document.getElementById("auth-button")?.click();
+          return;
+        }
+
+        requestAddTrackToPlaylist(track.id);
+      });
+
+      const actions = document.createElement("div");
+      actions.className = "sonora-local-file-actions";
+      actions.append(addButton, playButton);
+
+      row.append(artwork, info, actions);
       list.append(row);
     });
   }

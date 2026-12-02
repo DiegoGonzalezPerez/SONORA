@@ -4,7 +4,8 @@ type SonoraSection =
   | "explorar"
   | "biblioteca"
   | "mi-musica"
-  | "estudio";
+  | "estudio"
+  | "karaoke";
 
 const sections: {
   id: SonoraSection;
@@ -16,6 +17,11 @@ const sections: {
   { id: "biblioteca", icon: "♫", label: "Biblioteca" },
   { id: "mi-musica", icon: "▣", label: "Mi música" },
   { id: "estudio", icon: "≋", label: "Estudio" },
+  {
+    id: "karaoke",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>',
+    label: "Karaoke",
+  },
 ];
 
 export function setupNavigation(): void {
@@ -50,7 +56,7 @@ export function setupNavigation(): void {
       data-sonora-section="${section.id}"
       aria-label="${section.label}"
     >
-      <span aria-hidden="true">${section.icon}</span>
+      <span class="sonora-nav-icon" aria-hidden="true">${section.icon}</span>
       <span>${section.label}</span>
     </button>
   `).join("");
@@ -136,7 +142,8 @@ export function setupNavigation(): void {
       explorar: "Explorar",
       biblioteca: "Biblioteca",
       "mi-musica": "Mi música",
-      estudio: "Estudio"
+      estudio: "Estudio",
+      karaoke: "Karaoke"
     };
 
     if (collectionName) {
@@ -192,6 +199,9 @@ export function setupNavigation(): void {
     }
 
     window.scrollTo({ top: 0, behavior: "instant" });
+    document.dispatchEvent(
+      new CustomEvent("sonora:section-change", { detail: { section } }),
+    );
   }
 
   navigation.addEventListener("click", (event) => {
@@ -210,7 +220,8 @@ export function setupNavigation(): void {
       section === "explorar" ||
       section === "biblioteca" ||
       section === "mi-musica" ||
-      section === "estudio"
+      section === "estudio" ||
+      section === "karaoke"
     ) {
       navigateTo(section);
     }

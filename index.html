@@ -176,14 +176,6 @@
             <span class="artwork-note">♫</span>
           </div>
 
-          <video
-            id="video-stage"
-            class="video-stage"
-            playsinline
-            preload="metadata"
-            aria-label="Reproductor de vídeo"
-          ></video>
-
           <div class="feature-copy">
             <span id="feature-kind" class="eyebrow">
               SONORA ORIGINALS
@@ -545,9 +537,90 @@
           </p>
         </div>
 
-        <div id="sonora-studio-content"></div>
+        <div id="sonora-studio-content">
+          <section
+            id="video-studio-panel"
+            class="studio-video-panel"
+            aria-labelledby="video-studio-title"
+            hidden
+          >
+            <div class="studio-video-toolbar">
+              <div class="studio-video-heading">
+                <span class="eyebrow">VÍDEO EN REPRODUCCIÓN</span>
+                <h2 id="video-studio-title"></h2>
+              </div>
+              <button
+                id="video-expand-button"
+                class="video-expand-button"
+                type="button"
+                aria-controls="video-studio-panel"
+                aria-label="Ampliar vídeo"
+                aria-pressed="false"
+              >⛶ Ampliar vídeo</button>
+            </div>
+            <p id="video-fullscreen-status" class="video-fullscreen-status" role="status" aria-live="polite" hidden></p>
+            <video
+              id="video-stage"
+              class="video-stage"
+              playsinline
+              preload="metadata"
+              aria-label="Reproductor de vídeo"
+            ></video>
+          </section>
+        </div>
       </section>
       <!-- FIN ESTUDIO -->
+
+      <!-- VISTA: KARAOKE -->
+      <section
+        id="sonora-view-karaoke"
+        class="sonora-view sonora-section-page"
+        data-view="karaoke"
+        aria-labelledby="sonora-karaoke-title"
+        hidden
+      >
+        <div class="sonora-page-heading">
+          <span class="eyebrow">SONORA KARAOKE</span>
+          <h1 id="sonora-karaoke-title">Canta al ritmo</h1>
+          <p>SONORA busca la letra automáticamente en LRCLIB. Solo se envían el título, el artista y la duración; nunca el audio.</p>
+        </div>
+
+        <section class="karaoke-panel" aria-labelledby="karaoke-track-title">
+          <div class="karaoke-track-heading">
+            <div class="karaoke-track-copy">
+              <span class="eyebrow">REPRODUCIENDO</span>
+              <h2 id="karaoke-track-title">Karaoke</h2>
+              <p id="karaoke-track-artist">Reproduce una canción para ver su letra.</p>
+            </div>
+            <span id="karaoke-sync-badge" class="karaoke-sync-badge" hidden></span>
+          </div>
+
+          <p id="karaoke-message" class="karaoke-message" role="status" aria-live="polite">
+            Reproduce una canción y aquí aparecerá su letra.
+          </p>
+
+          <div
+            id="karaoke-lyrics"
+            class="karaoke-lyrics"
+            aria-label="Letra de la canción"
+          ></div>
+
+          <div class="karaoke-footer">
+            <a
+              id="karaoke-source-link"
+              class="karaoke-source-link"
+              href="https://lrclib.net/"
+              target="_blank"
+              rel="noreferrer"
+              hidden
+            >Fuente: LRCLIB</a>
+            <button id="karaoke-retry-button" class="karaoke-retry-button" type="button" hidden>
+              Reintentar búsqueda
+            </button>
+          </div>
+        </section>
+      </section>
+      <!-- FIN KARAOKE -->
 
     </main>
 
@@ -567,9 +640,16 @@
         >♫</div>
 
         <div class="now-copy">
-          <strong id="now-title">
+          <button
+            id="now-title"
+            class="now-title-button"
+            type="button"
+            aria-controls="sonora-view-estudio"
+            aria-label="No hay ninguna pista en reproducción"
+            disabled
+          >
             Nada en reproducción
-          </strong>
+          </button>
 
           <span id="now-creator">
             Elige una pista del catálogo
@@ -652,6 +732,20 @@
       </div>
 
       <div class="volume-control">
+        <button
+          id="karaoke-shortcut"
+          class="icon-button karaoke-shortcut"
+          type="button"
+          aria-label="Abrir Karaoke"
+          aria-controls="sonora-view-karaoke"
+          title="Karaoke"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="12" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8" />
+          </svg>
+        </button>
+
         <button
           id="mute-button"
           class="volume-button"

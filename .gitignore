@@ -12,6 +12,14 @@ coverage/
 
 # Local overrides
 *.local
+*.log
+
+# Local credentials and key material
+*.pem
+*.key
+*.p12
+*.pfx
+.secrets/
 
 # Logs
 npm-debug.log*
@@ -29,5 +37,4 @@ Desktop.ini
 .idea/
 *.swp
 *.swo
-
-.env.local
+supabase/.temp/

@@ -45,13 +45,16 @@ export class FrequencyVisualizer {
 
   private update(state: PlayerState): void {
     this.state = state;
-    this.status.textContent = state.audioProcessingError
+    this.canvas.hidden = !state.audioProcessingAvailable;
+    this.status.textContent = !state.audioProcessingAvailable
+      ? state.playbackNotice ?? "El visualizador no está disponible para esta pista."
+      : state.audioProcessingError
       ? `Visualizador no disponible: ${state.audioProcessingError}`
       : state.phase === "playing"
         ? "Frecuencias en tiempo real"
         : "Reproduce un medio para ver sus frecuencias.";
 
-    if (state.phase === "playing") {
+    if (state.phase === "playing" && state.audioProcessingAvailable) {
       if (!this.animationFrame) this.animationFrame = window.requestAnimationFrame(this.renderFrame);
     } else {
       window.cancelAnimationFrame(this.animationFrame);

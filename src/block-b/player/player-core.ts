@@ -6,6 +6,7 @@ import {
   type PlayerEngine,
   type PlayerState,
   type RepeatMode,
+  type ResolvedMediaSource,
 } from "../../shared/types.js";
 import { AudioProcessor } from "./audio-processor.js";
 
@@ -14,6 +15,10 @@ type StateListener = (state: PlayerState) => void;
 export class PlayerCore implements PlayerEngine {
   private readonly listeners = new Set<StateListener>();
   private readonly itemsById: Map<string, MediaItem>;
+  private readonly videoStage: HTMLVideoElement;
+  private media: HTMLMediaElement;
+  private directAudio: HTMLAudioElement | null = null;
+  private unbindMediaEvents: (() => void) | null = null;
   private audioProcessor: AudioProcessor | null = null;
   private audioProcessorPromise: Promise<AudioProcessor | null> | null = null;
   private livePlayback: LiveMediaPlayback | null = null;
@@ -23,9 +28,12 @@ export class PlayerCore implements PlayerEngine {
   private state: PlayerState;
   private loadToken = 0;
   private loadedItemId: string | null = null;
+  private loadedSource: string | null = null;
   private preferredMuted = false;
 
-  constructor(private readonly media: HTMLVideoElement, items: MediaItem[]) {
+  constructor(videoStage: HTMLVideoElement, items: MediaItem[]) {
+    this.videoStage = videoStage;
+    this.media = videoStage;
     this.itemsById = new Map(items.map((item) => [item.id, item]));
     this.state = {
       phase: "idle",
@@ -36,10 +44,14 @@ export class PlayerCore implements PlayerEngine {
       duration: 0,
       volume: 0.72,
       muted: false,
+      preferredMuted: false,
+      mutePreferenceExplicit: false,
       repeatMode: "off",
       shuffle: false,
       error: null,
       audioProcessingError: null,
+      audioProcessingAvailable: true,
+      playbackNotice: null,
       equalizerGains: {
         60: 0,
         250: 0,
@@ -48,8 +60,8 @@ export class PlayerCore implements PlayerEngine {
         16_000: 0,
       },
     };
-    media.volume = this.state.volume;
-    this.bindMediaEvents();
+    this.media.volume = this.state.volume;
+    this.unbindMediaEvents = this.bindMediaEvents(this.media);
   }
 
   getSnapshot(): PlayerState {
@@ -61,6 +73,7 @@ export class PlayerCore implements PlayerEngine {
   }
 
   getFrequencyData(): Uint8Array | null {
+    if (!this.state.audioProcessingAvailable) return null;
     return this.audioProcessor?.getFrequencyData() ?? null;
   }
 
@@ -72,6 +85,7 @@ export class PlayerCore implements PlayerEngine {
 
   setEqualizerGain(frequency: EqualizerBand, gain: number): void {
     if (!Number.isFinite(gain)) throw new Error("La ganancia del ecualizador debe ser un número finito.");
+    if (!this.state.audioProcessingAvailable) return;
     const boundedGain = Math.max(-12, Math.min(gain, 12));
     this.state.equalizerGains[frequency] = boundedGain;
     this.audioProcessor?.setGain(frequency, boundedGain);
@@ -88,7 +102,14 @@ export class PlayerCore implements PlayerEngine {
     const target = item ?? this.state.currentItem;
     if (!target) return;
 
-    const reloadSource = Boolean(item)
+    const reuseDirectAudio = Boolean(
+      item
+      && this.media === this.directAudio
+      && item.id === this.state.currentItem?.id,
+    );
+    if (item && !reuseDirectAudio) this.restoreVideoStage();
+
+    const reloadSource = (Boolean(item) && !reuseDirectAudio)
       || this.state.phase === "error"
       || this.loadedItemId !== target.id;
     const requestToken = ++this.loadToken;
@@ -104,6 +125,7 @@ export class PlayerCore implements PlayerEngine {
       }
       this.state.currentItem = item;
       this.state.currentTime = 0;
+      if (reuseDirectAudio) this.media.currentTime = 0;
       this.state.duration = 0;
       this.state.muted = item.autoplayMuted ?? this.preferredMuted;
       this.media.muted = this.state.muted;
@@ -115,6 +137,7 @@ export class PlayerCore implements PlayerEngine {
     this.state.error = null;
     this.emit();
 
+    let resolvedSource: ResolvedMediaSource | null = null;
     try {
       await this.startAudioProcessing();
       if (requestToken !== this.loadToken) return;
@@ -128,6 +151,7 @@ export class PlayerCore implements PlayerEngine {
       }
 
       const source = typeof target.source === "function" ? await target.source() : target.source;
+      resolvedSource = source;
       if (requestToken !== this.loadToken || this.state.currentItem?.id !== target.id) return;
       if (typeof source === "string") {
         if (!source.trim()) throw new Error("El medio seleccionado no tiene una fuente válida.");
@@ -136,6 +160,7 @@ export class PlayerCore implements PlayerEngine {
         this.media.crossOrigin = isHttpSource(source) ? "anonymous" : null;
         this.media.src = source;
         this.loadedItemId = target.id;
+        this.loadedSource = source;
         this.state.duration = 0;
         this.media.load();
       } else {
@@ -144,6 +169,7 @@ export class PlayerCore implements PlayerEngine {
         }
         this.disposeLivePlayback();
         this.media.removeAttribute("src");
+        this.loadedSource = null;
         const playback = source.create();
         this.livePlayback = playback;
         this.media.srcObject = playback.stream;
@@ -161,6 +187,16 @@ export class PlayerCore implements PlayerEngine {
       this.emit();
     } catch (error) {
       if (requestToken !== this.loadToken) return;
+      if (
+        typeof resolvedSource === "string"
+        && target.kind === "audio"
+        && isHttpSource(resolvedSource)
+        && isUnsupportedSourceError(error, this.media.error?.code)
+      ) {
+        const recovered = await this.playWithoutAudioProcessing(resolvedSource, target, requestToken);
+        if (requestToken !== this.loadToken) return;
+        if (recovered) return;
+      }
       this.disposeLivePlayback();
       this.setError(error instanceof Error ? error.message : "No se pudo iniciar la reproducción.");
     }
@@ -263,6 +299,8 @@ export class PlayerCore implements PlayerEngine {
     if (this.state.volume > 0 && this.state.muted) {
       this.preferredMuted = false;
       this.state.muted = false;
+      this.state.preferredMuted = false;
+      this.state.mutePreferenceExplicit = true;
       this.media.muted = false;
     }
     this.emit();
@@ -271,13 +309,17 @@ export class PlayerCore implements PlayerEngine {
   toggleMute(): void {
     this.state.muted = !this.state.muted;
     this.preferredMuted = this.state.muted;
+    this.state.preferredMuted = this.preferredMuted;
+    this.state.mutePreferenceExplicit = true;
     this.media.muted = this.state.muted;
     this.emit();
   }
 
-  setMuted(muted: boolean): void {
+  setMuted(muted: boolean, explicit = false): void {
     this.state.muted = muted;
     this.preferredMuted = muted;
+    this.state.preferredMuted = muted;
+    this.state.mutePreferenceExplicit = explicit;
     this.media.muted = muted;
     this.emit();
   }
@@ -366,6 +408,14 @@ export class PlayerCore implements PlayerEngine {
 
   async dispose(): Promise<void> {
     this.disposeLivePlayback();
+    this.unbindMediaEvents?.();
+    this.unbindMediaEvents = null;
+    if (this.directAudio) {
+      this.directAudio.pause();
+      this.directAudio.removeAttribute("src");
+      this.directAudio.load();
+      this.directAudio = null;
+    }
     const processor = this.audioProcessor ?? await this.audioProcessorPromise;
     if (processor) await processor.dispose();
   }
@@ -387,7 +437,7 @@ export class PlayerCore implements PlayerEngine {
   }
 
   private getOrCreateAudioProcessor(): Promise<AudioProcessor | null> {
-    this.audioProcessorPromise ??= AudioProcessor.create(this.media)
+    this.audioProcessorPromise ??= AudioProcessor.create(this.videoStage)
       .then((processor) => {
         this.audioProcessor = processor;
         EQUALIZER_BANDS.forEach((frequency) => {
@@ -403,54 +453,143 @@ export class PlayerCore implements PlayerEngine {
     return this.audioProcessorPromise;
   }
 
-  private bindMediaEvents(): void {
-    this.media.addEventListener("timeupdate", () => {
-      if (this.livePlayback) return;
-      this.state.currentTime = this.media.currentTime || 0;
-      this.emit();
-    });
-    this.media.addEventListener("loadedmetadata", () => {
-      this.state.duration = this.livePlayback
-        ? this.state.duration
-        : Number.isFinite(this.media.duration) ? this.media.duration : 0;
-      this.emit();
-    });
-    this.media.addEventListener("play", () => {
-      this.state.phase = "playing";
-      if (this.livePlayback) this.startLiveClock();
-      this.emit();
-    });
-    this.media.addEventListener("pause", () => {
-      this.stopLiveClock();
-      if (this.state.phase !== "error" && this.state.phase !== "ended" && this.state.currentItem) {
-        this.state.phase = "paused";
+  private bindMediaEvents(media: HTMLMediaElement): () => void {
+    const handlers: Record<string, EventListener> = {
+      timeupdate: () => {
+        if (media !== this.media || this.livePlayback) return;
+        this.state.currentTime = media.currentTime || 0;
         this.emit();
-      }
+      },
+      loadedmetadata: () => {
+        if (media !== this.media) return;
+        this.state.duration = this.livePlayback
+          ? this.state.duration
+          : Number.isFinite(media.duration) ? media.duration : 0;
+        this.emit();
+      },
+      play: () => {
+        if (media !== this.media) return;
+        this.state.phase = "playing";
+        if (this.livePlayback) this.startLiveClock();
+        this.emit();
+      },
+      pause: () => {
+        if (media !== this.media) return;
+        this.stopLiveClock();
+        if (this.state.phase !== "error" && this.state.phase !== "ended" && this.state.currentItem) {
+          this.state.phase = "paused";
+          this.emit();
+        }
+      },
+      ended: () => {
+        if (media !== this.media) return;
+        if (this.livePlayback) {
+          this.finishLivePlayback();
+          return;
+        }
+        if (this.state.repeatMode === "one") {
+          media.currentTime = 0;
+          void media.play().catch((error: unknown) => this.setError(messageFrom(error)));
+          return;
+        }
+        void this.next();
+      },
+      error: () => {
+        if (media !== this.media) return;
+        const code = media.error?.code;
+        if (
+          code === 4
+          && media === this.videoStage
+          && this.state.currentItem?.kind === "audio"
+          && this.loadedSource
+          && isHttpSource(this.loadedSource)
+        ) {
+          return;
+        }
+        const detail = code === 4
+          ? "El formato no es compatible o el servidor no permite reproducir este medio desde la web (CORS)."
+          : "No se pudo cargar el medio seleccionado.";
+        this.setError(detail);
+      },
+      volumechange: () => {
+        if (media !== this.media) return;
+        this.state.volume = media.volume;
+        this.state.muted = media.muted;
+        this.emit();
+      },
+    };
+
+    Object.entries(handlers).forEach(([event, handler]) => {
+      media.addEventListener(event, handler);
     });
-    this.media.addEventListener("ended", () => {
-      if (this.livePlayback) {
-        this.finishLivePlayback();
-        return;
-      }
-      if (this.state.repeatMode === "one") {
-        this.media.currentTime = 0;
-        void this.media.play().catch((error: unknown) => this.setError(messageFrom(error)));
-        return;
-      }
-      void this.next();
-    });
-    this.media.addEventListener("error", () => {
-      const code = this.media.error?.code;
-      const detail = code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
-        ? "El formato no es compatible o el servidor no permite reproducir este medio desde la web (CORS)."
-        : "No se pudo cargar el medio seleccionado.";
-      this.setError(detail);
-    });
-    this.media.addEventListener("volumechange", () => {
-      this.state.volume = this.media.volume;
-      this.state.muted = this.media.muted;
+
+    return () => {
+      Object.entries(handlers).forEach(([event, handler]) => {
+        media.removeEventListener(event, handler);
+      });
+    };
+  }
+
+  private async playWithoutAudioProcessing(
+    source: string,
+    item: MediaItem,
+    requestToken: number,
+  ): Promise<boolean> {
+    if (requestToken !== this.loadToken || this.media !== this.videoStage) return false;
+
+    this.unbindMediaEvents?.();
+    this.unbindMediaEvents = null;
+    this.videoStage.pause();
+    this.videoStage.srcObject = null;
+    this.videoStage.removeAttribute("src");
+    this.videoStage.load();
+
+    const audio = document.createElement("audio");
+    audio.preload = "auto";
+    audio.volume = this.state.volume;
+    audio.muted = this.state.muted;
+    this.directAudio = audio;
+    this.media = audio;
+    this.unbindMediaEvents = this.bindMediaEvents(audio);
+    this.loadedItemId = item.id;
+    this.loadedSource = source;
+    this.state.duration = 0;
+    this.state.audioProcessingAvailable = false;
+    this.state.audioProcessingError = null;
+    this.state.playbackNotice =
+      "Esta pista se reproduce en modo directo: su servidor no permite usar el ecualizador ni el visualizador.";
+    this.emit();
+
+    try {
+      audio.src = source;
+      audio.load();
+      await audio.play();
+      if (requestToken !== this.loadToken) return false;
+      this.state.phase = "playing";
       this.emit();
-    });
+      return true;
+    } catch {
+      if (requestToken === this.loadToken) this.restoreVideoStage();
+      return false;
+    }
+  }
+
+  private restoreVideoStage(): void {
+    if (!this.directAudio) return;
+
+    this.unbindMediaEvents?.();
+    this.unbindMediaEvents = null;
+    this.directAudio.pause();
+    this.directAudio.removeAttribute("src");
+    this.directAudio.load();
+    this.directAudio = null;
+    this.media = this.videoStage;
+    this.unbindMediaEvents = this.bindMediaEvents(this.videoStage);
+    this.loadedItemId = null;
+    this.loadedSource = null;
+    this.state.audioProcessingAvailable = true;
+    this.state.audioProcessingError = null;
+    this.state.playbackNotice = null;
   }
 
   private getNextIndex(): number | null {
@@ -472,6 +611,7 @@ export class PlayerCore implements PlayerEngine {
 
   private setError(message: string): void {
     this.disposeLivePlayback();
+    this.restoreVideoStage();
     this.state.phase = "error";
     this.state.error = message;
     this.emit();
@@ -539,4 +679,8 @@ function messageFrom(error: unknown): string {
 
 function isHttpSource(source: string): boolean {
   return /^https?:\/\//i.test(source);
+}
+
+function isUnsupportedSourceError(error: unknown, mediaErrorCode: number | undefined): boolean {
+  return mediaErrorCode === 4 || (error instanceof Error && error.name === "NotSupportedError");
 }

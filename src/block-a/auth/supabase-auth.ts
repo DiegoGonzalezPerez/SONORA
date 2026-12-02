@@ -7,6 +7,7 @@ import { getSupabaseClient } from "./supabase-client";
 const defaultPreferences = (): UserPreferences => ({
   volume: 0.72,
   muted: false,
+  mutePreferenceExplicit: false,
   repeatMode: "off",
   shuffle: false,
   lastMediaId: null,

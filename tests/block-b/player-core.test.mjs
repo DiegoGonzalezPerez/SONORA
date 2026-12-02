@@ -13,11 +13,17 @@ class FakeMedia {
   currentTime = 0;
   duration = 0;
   error = null;
+  playError = null;
 
   addEventListener(type, listener) {
     const listeners = this.listeners.get(type) ?? [];
     listeners.push(listener);
     this.listeners.set(type, listeners);
+  }
+
+  removeEventListener(type, listener) {
+    const listeners = this.listeners.get(type) ?? [];
+    this.listeners.set(type, listeners.filter((entry) => entry !== listener));
   }
 
   removeAttribute(name) {
@@ -46,7 +52,9 @@ class FakeMedia {
 
   load() {}
 
-  async play() {}
+  async play() {
+    if (this.playError) throw this.playError;
+  }
 }
 
 function createTrack(source) {
@@ -106,6 +114,97 @@ describe("PlayerCore online sources", () => {
       ["crossOrigin", null],
       ["src", "blob:http://localhost/local-audio"],
     ]);
+    await player.dispose();
+  });
+
+  it("falls back to direct audio playback when a remote audio source rejects CORS", async (context) => {
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    globalThis.window = {
+      AudioContext: undefined,
+      clearInterval: globalThis.clearInterval,
+    };
+    const fallbackMedia = new FakeMedia();
+    globalThis.document = {
+      createElement: (tag) => {
+        assert.equal(tag, "audio");
+        return fallbackMedia;
+      },
+    };
+    context.after(() => {
+      if (previousWindow === undefined) delete globalThis.window;
+      else globalThis.window = previousWindow;
+      if (previousDocument === undefined) delete globalThis.document;
+      else globalThis.document = previousDocument;
+    });
+
+    const media = new FakeMedia();
+    media.error = { code: 4 };
+    media.playError = Object.assign(new Error("No supported source"), {
+      name: "NotSupportedError",
+    });
+    const player = new PlayerCore(media, []);
+    await player.play(createTrack("https://stream.example.test/no-cors.mp3"));
+
+    assert.equal(media.crossOrigin, "anonymous");
+    assert.equal(fallbackMedia.src, "https://stream.example.test/no-cors.mp3");
+    assert.equal(fallbackMedia.crossOrigin, null);
+    assert.equal(player.getSnapshot().phase, "playing");
+    assert.equal(player.getSnapshot().audioProcessingAvailable, false);
+    assert.match(player.getSnapshot().playbackNotice, /no permite usar el ecualizador ni el visualizador/);
+    assert.equal(player.getFrequencyData(), null);
+
+    player.setEqualizerGain(60, 6);
+    assert.equal(player.getSnapshot().equalizerGains[60], 0);
+
+    media.error = null;
+    media.playError = null;
+    await player.play({
+      ...createTrack("https://stream.example.test/with-cors.mp3"),
+      id: "stream-track-with-cors",
+    });
+    assert.equal(player.getSnapshot().audioProcessingAvailable, true);
+    assert.equal(player.getSnapshot().playbackNotice, null);
+    assert.equal(media.src, "https://stream.example.test/with-cors.mp3");
+    assert.equal(fallbackMedia.src, "");
+    await player.dispose();
+  });
+
+  it("does not carry a video's autoplay mute into audio tracks", async (context) => {
+    const previousWindow = globalThis.window;
+    globalThis.window = {
+      AudioContext: undefined,
+      clearInterval: globalThis.clearInterval,
+    };
+    context.after(() => {
+      if (previousWindow === undefined) delete globalThis.window;
+      else globalThis.window = previousWindow;
+    });
+
+    const player = new PlayerCore(new FakeMedia(), []);
+    await player.play({
+      ...createTrack("blob:http://localhost/video"),
+      id: "muted-demo-video",
+      kind: "video",
+      autoplayMuted: true,
+    });
+
+    assert.equal(player.getSnapshot().muted, true);
+    assert.equal(player.getSnapshot().preferredMuted, false);
+    assert.equal(player.getSnapshot().mutePreferenceExplicit, false);
+
+    await player.play(createTrack("blob:http://localhost/audio"));
+    assert.equal(player.getSnapshot().muted, false);
+
+    player.toggleMute();
+    assert.equal(player.getSnapshot().preferredMuted, true);
+    assert.equal(player.getSnapshot().mutePreferenceExplicit, true);
+
+    await player.play({
+      ...createTrack("blob:http://localhost/next-audio"),
+      id: "next-audio",
+    });
+    assert.equal(player.getSnapshot().muted, true);
     await player.dispose();
   });
 });

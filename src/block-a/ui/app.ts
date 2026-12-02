@@ -19,6 +19,43 @@ export class PlayerApp {
   private noticeTimer = 0;
   private activeUserPlaylistId: string | null = null;
   private activeUserPlaylist: PlaylistOpenDetail | null = null;
+  private appliedPreferencesUserId: string | null = null;
+
+  private readonly handleVideoFullscreenChange = (): void => {
+    const expanded = document.fullscreenElement === this.elements.videoStudioPanel;
+    this.elements.videoExpandButton.textContent = expanded ? "⛶ Reducir vídeo" : "⛶ Ampliar vídeo";
+    this.elements.videoExpandButton.setAttribute("aria-label", expanded ? "Reducir vídeo" : "Ampliar vídeo");
+    this.elements.videoExpandButton.setAttribute("aria-pressed", String(expanded));
+    this.elements.videoFullscreenStatus.hidden = true;
+  };
+
+  private readonly toggleVideoFullscreen = async (): Promise<void> => {
+    this.elements.videoFullscreenStatus.hidden = true;
+    try {
+      if (document.fullscreenElement === this.elements.videoStudioPanel) {
+        await document.exitFullscreen();
+      } else {
+        await this.elements.videoStudioPanel.requestFullscreen();
+      }
+    } catch (error) {
+      this.elements.videoFullscreenStatus.textContent = error instanceof Error
+        ? `No se pudo cambiar el tamaño del vídeo: ${error.message}`
+        : "No se pudo cambiar el tamaño del vídeo.";
+      this.elements.videoFullscreenStatus.hidden = false;
+    }
+  };
+
+  private readonly exitVideoFullscreenForAudio = async (): Promise<void> => {
+    try {
+      await document.exitFullscreen();
+    } catch (error) {
+      this.elements.statusMessage.textContent = error instanceof Error
+        ? `No se pudo salir de pantalla completa: ${error.message}`
+        : "No se pudo salir de pantalla completa.";
+      this.elements.statusMessage.classList.add("visible");
+    }
+  };
+
 
 private readonly handleOpenPlaylist = (event: Event): void => {
   const playlist = (
@@ -51,7 +88,11 @@ window.addEventListener(
     this.renderItems();
     this.unsubscribe = this.player.subscribe((state) => this.renderPlayer(state));
     this.auth.subscribe((state) => {
-      this.applyAuthState(state.user?.preferences ?? null);
+      const userId = state.user?.id ?? null;
+      if (userId !== this.appliedPreferencesUserId) {
+        this.appliedPreferencesUserId = userId;
+        this.applyAuthState(state.user?.preferences ?? null);
+      }
       this.favoriteIds = new Set(state.user?.preferences.favoriteIds ?? []);
       this.renderItems();
     });
@@ -61,10 +102,12 @@ window.addEventListener(
   dispose(): void {
     this.unsubscribe();
     window.clearTimeout(this.noticeTimer);
+    this.elements.videoExpandButton.removeEventListener("click", this.toggleVideoFullscreen);
     window.removeEventListener(
   PLAYLIST_OPEN_EVENT,
   this.handleOpenPlaylist
 );
+      document.removeEventListener("fullscreenchange", this.handleVideoFullscreenChange);
   }
 
   addImportedItems(importedItems: MediaItem[]): void {
@@ -189,6 +232,18 @@ this.elements.trackList.addEventListener("click", (event) => {
     this.elements.volumeSlider.addEventListener("change", () => void this.persistCurrentPreferences());
     this.elements.muteButton.addEventListener("click", () => this.player.toggleMute());
     this.elements.muteButton.addEventListener("click", () => void this.persistCurrentPreferences());
+    this.elements.videoExpandButton.addEventListener("click", this.toggleVideoFullscreen);
+    document.addEventListener("fullscreenchange", this.handleVideoFullscreenChange);
+    this.elements.nowTitle.addEventListener("click", () => {
+      document.querySelector<HTMLButtonElement>(
+        '[data-sonora-section="estudio"]',
+      )?.click();
+    });
+    this.elements.karaokeShortcut.addEventListener("click", () => {
+      document.querySelector<HTMLButtonElement>(
+        '[data-sonora-section="karaoke"]',
+      )?.click();
+    });
   }
 
 
@@ -309,7 +364,10 @@ ${this.activeUserPlaylistId ? `
   private applyAuthState(preferences: UserPreferences | null): void {
     if (!preferences) return;
     this.player.setVolume(preferences.volume);
-    this.player.setMuted(preferences.muted);
+    this.player.setMuted(
+      preferences.mutePreferenceExplicit ? preferences.muted : false,
+      preferences.mutePreferenceExplicit === true,
+    );
     if (preferences.repeatMode) this.player.setRepeatMode(preferences.repeatMode);
     this.player.setShuffle(preferences.shuffle);
   }
@@ -321,7 +379,8 @@ ${this.activeUserPlaylistId ? `
     await this.auth.updatePreferences({
       ...user.preferences,
       volume: playerState.volume,
-      muted: playerState.muted,
+      muted: playerState.preferredMuted,
+      mutePreferenceExplicit: playerState.mutePreferenceExplicit,
       repeatMode: playerState.repeatMode,
       shuffle: playerState.shuffle,
       lastMediaId: lastMediaId ?? playerState.currentItem?.id ?? user.preferences.lastMediaId,
@@ -346,7 +405,19 @@ ${this.activeUserPlaylistId ? `
 
   private renderPlayer(state: PlayerState): void {
     const item = state.currentItem;
+    if (
+      item?.kind !== "video"
+      && document.fullscreenElement === this.elements.videoStudioPanel
+    ) {
+      void this.exitVideoFullscreenForAudio();
+    }
+
     this.elements.nowTitle.textContent = item?.title ?? "Nada en reproducción";
+    this.elements.nowTitle.disabled = !item;
+    this.elements.nowTitle.setAttribute(
+      "aria-label",
+      item ? `Abrir Estudio para ${item.title}` : "No hay ninguna pista en reproducción",
+    );
     this.elements.nowCreator.textContent = item?.creator ?? "Elige una pista del catálogo";
     this.elements.featureKind.textContent = item
       ? item.kind === "video"
@@ -364,8 +435,13 @@ ${this.activeUserPlaylistId ? `
       (this.activeUserPlaylist
         ? this.activeUserPlaylist.description || "Tu selección personal de canciones."
         : this.activePlaylist.description);
-    this.elements.audioArtwork.hidden = item?.kind === "video";
-    this.elements.videoStage.hidden = !item || item.kind !== "video";
+    this.elements.audioArtwork.hidden = false;
+    this.elements.videoStudioPanel.hidden = item?.kind !== "video";
+    this.elements.videoStudioTitle.textContent = item?.title ?? "";
+    this.elements.videoStage.setAttribute(
+      "aria-label",
+      item?.kind === "video" ? `Vídeo de ${item.title}` : "Reproductor de vídeo",
+    );
     this.elements.videoStage.classList.toggle("is-playing", state.phase === "playing" && item?.kind === "video");
     this.elements.nowArtwork.style.background = item?.artwork ?? "linear-gradient(135deg, #302344, #181a20)";
     this.elements.nowArtwork.textContent = item?.kind === "video" ? "▣" : "♫";
@@ -397,7 +473,9 @@ ${this.activeUserPlaylistId ? `
     this.elements.repeatButton.dataset.mode = state.repeatMode;
     this.elements.repeatButton.setAttribute("aria-pressed", String(state.repeatMode !== "off"));
     this.elements.repeatButton.setAttribute("aria-label", repeatLabel(state.repeatMode));
-    const message = state.error ?? (state.phase === "loading" ? "Preparando la reproducción…" : "");
+    const message = state.error
+      ?? state.playbackNotice
+      ?? (state.phase === "loading" ? "Preparando la reproducción…" : "");
     this.elements.statusMessage.textContent = message;
     this.elements.statusMessage.classList.toggle("visible", Boolean(message));
     if (state.error) {
@@ -418,9 +496,13 @@ interface Elements {
   featureKind: HTMLElement;
   featurePlay: HTMLButtonElement;
   audioArtwork: HTMLElement;
+  videoStudioPanel: HTMLElement;
+  videoStudioTitle: HTMLElement;
+  videoExpandButton: HTMLButtonElement;
+  videoFullscreenStatus: HTMLElement;
   videoStage: HTMLVideoElement;
   nowArtwork: HTMLElement;
-  nowTitle: HTMLElement;
+  nowTitle: HTMLButtonElement;
   nowCreator: HTMLElement;
   mediaTypeChip: HTMLElement;
   playButton: HTMLButtonElement;
@@ -434,6 +516,7 @@ interface Elements {
   volumeSlider: HTMLInputElement;
   muteButton: HTMLButtonElement;
   volumeIcon: HTMLElement;
+  karaokeShortcut: HTMLButtonElement;
   statusMessage: HTMLElement;
 }
 
@@ -449,9 +532,13 @@ function collectElements(): Elements {
     featureKind: requiredElement("feature-kind"),
     featurePlay: requiredElement("feature-play") as HTMLButtonElement,
     audioArtwork: requiredElement("audio-artwork"),
+    videoStudioPanel: requiredElement("video-studio-panel"),
+    videoStudioTitle: requiredElement("video-studio-title"),
+    videoExpandButton: requiredElement("video-expand-button") as HTMLButtonElement,
+    videoFullscreenStatus: requiredElement("video-fullscreen-status"),
     videoStage: requiredElement("video-stage") as HTMLVideoElement,
     nowArtwork: requiredElement("now-artwork"),
-    nowTitle: requiredElement("now-title"),
+    nowTitle: requiredElement("now-title") as HTMLButtonElement,
     nowCreator: requiredElement("now-creator"),
     mediaTypeChip: requiredElement("media-type-chip"),
     playButton: requiredElement("play-button") as HTMLButtonElement,
@@ -465,6 +552,7 @@ function collectElements(): Elements {
     volumeSlider: requiredElement("volume-slider") as HTMLInputElement,
     muteButton: requiredElement("mute-button") as HTMLButtonElement,
     volumeIcon: requiredElement("mute-button").querySelector<HTMLElement>(".volume-icon") ?? requiredElement("mute-button"),
+    karaokeShortcut: requiredElement("karaoke-shortcut") as HTMLButtonElement,
     statusMessage: requiredElement("status-message"),
   };
 }

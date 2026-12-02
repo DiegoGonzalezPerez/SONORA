@@ -48,10 +48,14 @@ export interface PlayerState {
   duration: number;
   volume: number;
   muted: boolean;
+  preferredMuted: boolean;
+  mutePreferenceExplicit: boolean;
   repeatMode: RepeatMode;
   shuffle: boolean;
   error: string | null;
   audioProcessingError: string | null;
+  audioProcessingAvailable: boolean;
+  playbackNotice: string | null;
   equalizerGains: Record<EqualizerBand, number>;
 }
 
@@ -69,7 +73,7 @@ export interface PlayerEngine {
   seek(time: number): void;
   setVolume(volume: number): void;
   toggleMute(): void;
-  setMuted(muted: boolean): void;
+  setMuted(muted: boolean, explicit?: boolean): void;
   setRepeatMode(mode: RepeatMode): void;
   cycleRepeatMode(): void;
   toggleShuffle(): void;
@@ -85,6 +89,7 @@ export interface PlayerEngine {
 export interface UserPreferences {
   volume: number;
   muted: boolean;
+  mutePreferenceExplicit?: boolean;
   repeatMode: RepeatMode;
   shuffle: boolean;
   lastMediaId: string | null;
