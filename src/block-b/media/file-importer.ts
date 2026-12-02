@@ -1,4 +1,4 @@
-import type { MediaKind, PlayerEngine, PlayerState, Track } from "../../shared/types";
+import type { MediaKind, PlayerEngine, Track } from "../../shared/types";
 
 const audioExtensions = new Set(["aac", "flac", "m4a", "mp3", "oga", "ogg", "opus", "wav"]);
 const videoExtensions = new Set(["m4v", "mov", "mp4", "ogv", "webm"]);
@@ -10,16 +10,14 @@ export class FileImportController {
   private readonly status: HTMLElement;
   private readonly controls: HTMLDivElement;
   private readonly importedTracks: Track[] = [];
-  private readonly unsubscribe: () => void;
 
   constructor(
     private readonly player: PlayerEngine,
     private readonly onImported: (tracks: Track[]) => void,
   ) {
-    const toolbar = document.querySelector<HTMLElement>(".section-title");
-    const heading = toolbar?.firstElementChild;
-    if (!(heading instanceof HTMLElement)) {
-      throw new Error("No se encontró el encabezado del catálogo para montar la importación.");
+    const heading = document.getElementById("sonora-local-import-controls");
+    if (!heading) {
+      throw new Error("No se encontró el contenedor de importación de Mi música.");
     }
 
     this.controls = document.createElement("div");
@@ -47,11 +45,9 @@ export class FileImportController {
 
     this.controls.append(this.button, this.input, this.status);
     heading.append(this.controls);
-    this.unsubscribe = this.player.subscribe((state) => this.releaseUnreferencedTracks(state));
   }
 
   dispose(): void {
-    this.unsubscribe();
     this.button.removeEventListener("click", this.openFilePicker);
     this.input.removeEventListener("change", this.handleFileSelection);
     this.controls.remove();
@@ -66,18 +62,6 @@ export class FileImportController {
   private readonly handleFileSelection = (): void => {
     void this.importSelection();
   };
-
-  private releaseUnreferencedTracks(state: PlayerState): void {
-    const activeIds = new Set(state.queue);
-    if (state.currentItem) activeIds.add(state.currentItem.id);
-
-    for (let index = this.importedTracks.length - 1; index >= 0; index -= 1) {
-      const track = this.importedTracks[index];
-      if (activeIds.has(track.id)) continue;
-      releaseImportedTrack(track);
-      this.importedTracks.splice(index, 1);
-    }
-  }
 
   private async importSelection(): Promise<void> {
     const files = this.input.files;
@@ -112,6 +96,8 @@ export class FileImportController {
       this.importedTracks.push(...tracks);
       this.onImported(tracks);
       tracks.forEach((track) => this.player.enqueue(track));
+
+      window.dispatchEvent(new CustomEvent("sonora:files-imported", { detail: tracks }));
 
       const queue = [...this.player.getSnapshot().queue];
       await this.player.play(tracks[0], queue);

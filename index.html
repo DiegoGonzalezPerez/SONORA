@@ -1,225 +1,1035 @@
+
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111312" />
-    <meta name="description" content="SONORA, reproductor local de audio y vídeo." />
-    <title>SONORA — Reproductor multimedia</title>
-  </head>
-  <body>
-    <div class="app-shell">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111312" />
+  <meta
+    name="description"
+    content="SONORA, reproductor local de audio y vídeo."
+  />
+  <title>SONORA — Reproductor multimedia</title>
+</head>
+
+<body>
+  <div class="app-shell">
+
+    <!-- BARRA LATERAL -->
+    <aside id="sidebar" class="sidebar" aria-label="Biblioteca">
+
+      <div class="sidebar-top">
+        <a class="brand" href="#" aria-label="SONORA, inicio">
+          <img
+            src="/logo.png"
+            alt=""
+            class="brand-logo"
+          />
+          <span>SONORA</span>
+        </a>
+
+        <button
+          id="mobile-menu-toggle"
+          class="mobile-menu-toggle"
+          type="button"
+          aria-label="Abrir menú de biblioteca"
+          aria-expanded="false"
+          aria-controls="mobile-menu-content"
+        >
+          <span aria-hidden="true">☰</span>
+        </button>
+      </div>
+
       
-<aside id="sidebar" class="sidebar" aria-label="Biblioteca">
-  <div class="sidebar-top">
-    <a class="brand" href="#" aria-label="SONORA, inicio">
-      <span class="brand-mark" aria-hidden="true">S</span>
-      <span>SONORA</span>
-    </a>
+<div id="mobile-menu-content" class="mobile-menu-content">
+
+
+
+<!-- Colecciones internas: ocultas en la interfaz -->
+<nav
+  id="collection-list"
+  class="collection-list"
+  aria-label="Colecciones"
+  style="display: none"
+></nav>
+
+
+  <!-- PLAYLISTS PERSONALES -->
+  <div
+    id="user-playlists-container"
+    class="sonora-sidebar-playlists"
+  ></div>
+
+</div>
+
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+
+      <!-- CABECERA -->
+      <header class="topbar">
+        <div class="breadcrumbs">
+          <span>Biblioteca</span>
+          <span aria-hidden="true">/</span>
+          <strong id="collection-name">Todo el catálogo</strong>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="local-badge">
+            <span aria-hidden="true"></span>
+            Reproducción local
+          </span>
+
+          <button
+            id="auth-button"
+            class="account-button"
+            type="button"
+            aria-haspopup="dialog"
+          >
+            <span
+              id="auth-avatar"
+              class="account-avatar"
+              aria-hidden="true"
+            >I</span>
+
+            <span id="auth-button-label">
+              Iniciar sesión
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ===================================
+           VISTA 1: INICIO
+           =================================== -->
+      <div
+        id="sonora-view-inicio"
+        class="sonora-view"
+        data-view="inicio"
+      >
+
+<section class="sonora-home-welcome">
+  <div class="sonora-home-welcome-copy">
+    <span class="eyebrow">BIENVENIDO A SONORA</span>
+    <h1>Tu música preferida aqui<span>.</span></h1>
+    <p>
+      Descubre nuevos sonidos, organiza tus canciones favoritas
+      y disfruta de la música a tu manera
+    </p>
+  </div>
+
+  <div class="sonora-home-welcome-icon" aria-hidden="true">
+    ✦
+  </div>
+</section>
+
+
+<!-- ARTISTA DESTACADO: QUEVEDO -->
+<section class="sonora-artist-hero" aria-labelledby="artist-name">
+  <div class="sonora-artist-copy">
+    <span class="sonora-artist-label">
+      ✦ ARTISTA DESTACADO
+    </span>
+
+    <h2 id="artist-name">QUEVEDO</h2>
+
+    <p class="sonora-artist-tagline">
+      Uno de los artistas del momento.
+    </p>
+
+    <p class="sonora-artist-description">
+      Disfruta de su música y de sus nuevos sonidos en SONORA. Para disfrutar de su música y de mucho mas, explora nuestra música
+    </p>
 
     <button
-      id="mobile-menu-toggle"
-      class="mobile-menu-toggle"
       type="button"
-      aria-label="Abrir menú de biblioteca"
-      aria-expanded="false"
-      aria-controls="mobile-menu-content"
+      class="button button-primary discover-music sonora-artist-button"
     >
-      <span aria-hidden="true">☰</span>
+      ▶ Explorar música
     </button>
   </div>
 
-  <div id="mobile-menu-content" class="mobile-menu-content">
 
-        <div class="sidebar-heading">
-          <span>Tu biblioteca</span>
-          <span class="eyebrow">LOCAL</span>
-        </div>
-        <nav id="collection-list" class="collection-list" aria-label="Colecciones"></nav>
-        <div id="user-playlists-container"></div>
-        
-    <div class="sidebar-note">
-      <span class="note-icon" aria-hidden="true">♫</span>
-      <p>Un espacio para escuchar y explorar tus medios.</p>
-    </div>
-  </div>
-</aside>
+<div class="sonora-artist-visual" aria-hidden="true">
+  <span class="sonora-artist-watermark">♫</span>
+  <span class="sonora-artist-crown">✦</span>
+</div>
+
+</section>
 
 
-      <main class="main-content">
-        <header class="topbar">
-          <div class="breadcrumbs"><span>Biblioteca</span><span aria-hidden="true">/</span><strong id="collection-name">Todo el catálogo</strong></div>
-          <div class="topbar-actions">
-            <span class="local-badge"><span aria-hidden="true"></span> Reproducción local</span>
-            <button id="auth-button" class="account-button" type="button" aria-haspopup="dialog">
-              <span id="auth-avatar" class="account-avatar" aria-hidden="true">I</span>
-              <span id="auth-button-label">Iniciar sesión</span>
-            </button>
-          </div>
-        </header>
 
-        <section class="feature" aria-labelledby="feature-title">
-          <div id="audio-artwork" class="audio-artwork" aria-hidden="true">
+        <!-- BANNER -->
+        <section
+          id="sonora-feature"
+          class="feature"
+          aria-labelledby="feature-title"
+        >
+          <div
+            id="audio-artwork"
+            class="audio-artwork"
+            aria-hidden="true"
+          >
             <div class="artwork-orbit"></div>
             <div class="artwork-disc"></div>
             <span class="artwork-note">♫</span>
           </div>
-          <video id="video-stage" class="video-stage" playsinline preload="metadata" aria-label="Reproductor de vídeo"></video>
+
+          <video
+            id="video-stage"
+            class="video-stage"
+            playsinline
+            preload="metadata"
+            aria-label="Reproductor de vídeo"
+          ></video>
+
           <div class="feature-copy">
-            <span id="feature-kind" class="eyebrow">SONORA ORIGINALS</span>
-            <h1 id="feature-title">Tu próximo sonido favorito</h1>
-            <p id="feature-description">Una selección de prueba para descubrir los cimientos de SONORA.</p>
+            <span id="feature-kind" class="eyebrow">
+              SONORA ORIGINALS
+            </span>
+
+            <h1 id="feature-title">
+              Tu próximo sonido favorito
+            </h1>
+
+            <p id="feature-description">
+              Una selección de prueba para descubrir los
+              cimientos de SONORA.
+            </p>
+
             <div class="feature-actions">
-              <button id="feature-play" class="button button-primary" type="button" disabled>
-                <span aria-hidden="true">▶</span> Reproducir
+              <button
+                id="feature-play"
+                class="button button-primary"
+                type="button"
+                disabled
+              >
+                <span aria-hidden="true">▶</span>
+                Reproducir
               </button>
-              <span id="catalog-count" class="track-count"></span>
+
+              <span
+                id="catalog-count"
+                class="track-count"
+              ></span>
             </div>
           </div>
         </section>
 
-        <section class="catalog-section" aria-labelledby="catalog-heading">
+        <!-- DESCUBRIR SONORA -->
+        <section
+          id="sonora-discover"
+          class="sonora-discover"
+          aria-labelledby="discover-title"
+        >
+          <div class="discover-heading">
+            <span class="eyebrow">TU ESPACIO MUSICAL</span>
+            <h2 id="discover-title">Descubre SONORA</h2>
+          </div>
+
+
+<div class="discover-grid">
+
+  <!-- EXPLORAR -->
+  <a
+    class="discover-card discover-music"
+    href="#sonora-catalog"
+  >
+    <span class="discover-icon" aria-hidden="true">♫</span>
+
+    <div>
+      <span class="discover-label">TU MÚSICA</span>
+      <h3>Explora tu música</h3>
+      <p>
+        Descubre, importa y reproduce tus archivos
+        de audio y vídeo.
+      </p>
+    </div>
+
+    <span class="discover-arrow" aria-hidden="true">↗</span>
+  </a>
+
+  <!-- ESTUDIO -->
+  <a
+    class="discover-card discover-studio"
+    href="#sonora-view-estudio"
+  >
+    <span class="discover-icon" aria-hidden="true">〽</span>
+
+    <div>
+      <span class="discover-label">AUDIO EN TIEMPO REAL</span>
+      <h3>Estudio de sonido</h3>
+      <p>
+        Analiza las frecuencias y ajusta tu ecualizador.
+      </p>
+    </div>
+
+    <span class="discover-arrow" aria-hidden="true">↗</span>
+  </a>
+
+  <!-- BIBLIOTECA -->
+  <a
+    class="discover-card discover-library"
+    href="#sonora-view-biblioteca"
+  >
+    <span class="discover-icon" aria-hidden="true">♥</span>
+
+    <div>
+      <span class="discover-label">TU ESPACIO PERSONAL</span>
+      <h3>Tu biblioteca</h3>
+      <p>
+        Accede a tus playlists, favoritos
+        y toda tu música guardada.
+      </p>
+    </div>
+
+    <span class="discover-arrow" aria-hidden="true">↗</span>
+  </a>
+
+</div>
+
+        </section>
+
+      </div>
+      <!-- FIN INICIO -->
+
+      <!-- ===================================
+           VISTA 2: EXPLORAR
+           =================================== -->
+      <div
+        id="sonora-view-explorar"
+        class="sonora-view"
+        data-view="explorar"
+      >
+
+
+
+
+<section class="sonora-search-section" aria-labelledby="sonora-search-title">
+  <div class="sonora-search-heading">
+    <div>
+
+<span class="eyebrow">EXPLORAR / SONORA</span>
+<h2 id="sonora-search-title">Descubre tu próxima canción.</h2>
+<p>Busca artistas, géneros y canciones independientes.</p>
+
+    </div>
+
+    <span class="sonora-search-tag">JAMENDO</span>
+  </div>
+
+  <div class="sonora-search-box">
+    <span class="sonora-search-icon" aria-hidden="true">⌕</span>
+    <input
+      id="sonora-search-input"
+      type="search"
+      placeholder="Busca canciones o artistas..."
+      aria-label="Buscar música online"
+      disabled
+    />
+    <button type="button" disabled>Buscar</button>
+  </div>
+
+  <p class="sonora-search-note">
+     Descubre música independiente gracias a Jamendo.
+  </p>
+</section>
+
+
+<!-- EXPLORAR POR GÉNEROS -->
+<section class="sonora-genres">
+  <div class="sonora-genres-heading">
+    <div>
+      <span class="eyebrow">DESCUBRE NUEVOS SONIDOS</span>
+      <h2>Explora por géneros</h2>
+      <p>Encuentra música que encaje contigo.</p>
+    </div>
+  </div>
+
+  <div class="sonora-genres-grid">
+    <button class="sonora-genre-card genre-pop" type="button" data-genre="pop">
+      <span>♫</span>
+      <strong>Pop</strong>
+    </button>
+
+    <button class="sonora-genre-card genre-rock" type="button" data-genre="rock">
+      <span>⚡</span>
+      <strong>Rock</strong>
+    </button>
+
+    <button class="sonora-genre-card genre-electronic" type="button" data-genre="electronic">
+      <span>◈</span>
+      <strong>Electrónica</strong>
+    </button>
+
+    <button class="sonora-genre-card genre-jazz" type="button" data-genre="jazz">
+      <span>♬</span>
+      <strong>Jazz</strong>
+    </button>
+
+    <button class="sonora-genre-card genre-ambient" type="button" data-genre="ambient">
+      <span>〰</span>
+      <strong>Ambient</strong>
+    </button>
+
+    <button class="sonora-genre-card genre-hiphop" type="button" data-genre="hiphop">
+      <span>✦</span>
+      <strong>Hip-Hop</strong>
+    </button>
+  </div>
+</section>
+
+
+
+        <section
+          id="sonora-catalog"
+          class="catalog-section"
+          aria-labelledby="catalog-heading"
+        >
           <div class="section-title">
+
             <div>
               <span class="eyebrow">AUDIO Y VÍDEO</span>
-              <h2 id="catalog-heading">Para explorar</h2>
+              <h2 id="catalog-heading">
+                Para explorar
+              </h2>
             </div>
-            <span id="catalog-hint" class="section-hint">Muestras locales · sin servicios externos</span>
+
+            <span
+              id="catalog-hint"
+              class="section-hint"
+            >
+              Muestras locales · sin servicios externos
+            </span>
           </div>
+
           <div class="track-list-wrap">
-            <div class="track-list-header" aria-hidden="true">
-              <span>#</span><span>Título</span><span>Tipo</span><span>Duración</span>
+            <div
+              class="track-list-header"
+              aria-hidden="true"
+            >
+              <span>#</span>
+              <span>Título</span>
+              <span>Tipo</span>
+              <span>Duración</span>
             </div>
-            <ol id="track-list" class="track-list" aria-label="Pistas disponibles"></ol>
-          </div>
-        </section>
-      </main>
 
-      <footer class="player-bar" aria-label="Controles del reproductor">
-        <div class="now-playing">
-          <div id="now-artwork" class="mini-artwork" aria-hidden="true">♫</div>
-          <div class="now-copy">
-            <strong id="now-title">Nada en reproducción</strong>
-            <span id="now-creator">Elige una pista del catálogo</span>
-          </div>
-          <span id="media-type-chip" class="media-type-chip" hidden></span>
-        </div>
-
-        <div class="playback">
-          <div class="playback-controls">
-            <button id="shuffle-button" class="icon-button secondary-control" type="button" aria-label="Activar reproducción aleatoria" aria-pressed="false">⤨</button>
-            <button id="previous-button" class="icon-button" type="button" aria-label="Anterior">|◀</button>
-            <button id="play-button" class="play-button" type="button" aria-label="Reproducir" disabled>▶</button>
-            <button id="next-button" class="icon-button" type="button" aria-label="Siguiente">▶|</button>
-            <button id="repeat-button" class="icon-button secondary-control" type="button" aria-label="Repetición desactivada" aria-pressed="false">↻</button>
-          </div>
-          <div class="timeline">
-            <span id="elapsed-time" class="time-label">0:00</span>
-            <input id="seek-slider" class="range-slider seek-slider" type="range" min="0" max="0" step="0.1" value="0" aria-label="Posición de reproducción" disabled />
-            <span id="total-time" class="time-label">0:00</span>
-          </div>
-        </div>
-
-        <div class="volume-control">
-          <button id="mute-button" class="volume-button" type="button" aria-label="Silenciar" aria-pressed="false">
-            <span class="volume-icon" aria-hidden="true">◖</span>
-          </button>
-          <input id="volume-slider" class="range-slider volume-slider" type="range" min="0" max="1" step="0.01" value="0.72" aria-label="Volumen" />
-        </div>
-      </footer>
-      <div id="status-message" class="status-message" role="status" aria-live="polite"></div>
-      <div id="auth-overlay" class="auth-overlay" hidden>
-        <section id="auth-dialog" class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-          <button id="auth-close" class="auth-close" type="button" aria-label="Cerrar">×</button>
-          <div class="auth-brand">
-            <span class="brand-mark" aria-hidden="true">S</span>
-            <span>SONORA</span>
-          </div>
-          <div id="auth-tabs" class="auth-tabs" role="tablist" aria-label="Acceso">
-            <button id="login-tab" class="auth-tab active" type="button" role="tab" aria-selected="true">Iniciar sesión</button>
-            <button id="register-tab" class="auth-tab" type="button" role="tab" aria-selected="false">Crear cuenta</button>
-          </div>
-
-          <div id="login-panel" role="tabpanel">
-            <h2 id="auth-title">Tu música, en tu perfil</h2>
-            <p class="auth-lead">Accede a tu música, favoritos y preferencias desde cualquier dispositivo.</p>
-            <form id="login-form" novalidate>
-              <label class="auth-field">
-                <span>Correo electrónico</span>
-                <input id="login-identity" name="identity" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" />
-                <small class="field-error" data-error-for="login-identity"></small>
-              </label>
-              <label class="auth-field">
-                <span>Contraseña</span>
-                <div class="password-field">
-                  <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" />
-                  <button class="password-toggle" type="button" data-toggle-password="login-password" aria-label="Mostrar contraseña">Mostrar</button>
-                </div>
-                <small class="field-error" data-error-for="login-password"></small>
-              </label>
-              <div id="login-message" class="auth-message" role="status" aria-live="polite"></div>
-              <button id="login-submit" class="auth-submit" type="submit">Iniciar sesión</button>
-            </form>
-            
-            <button id="guest-login" class="guest-button" type="button">Continuar como invitado</button>
-          </div>
-
-          <div id="register-panel" role="tabpanel" hidden>
-            <h2>Crea tu espacio SONORA</h2>
-            <p class="auth-lead">Crea tu cuenta y guarda tus preferencias musicales con SONORA.</p>
-            <form id="register-form" novalidate>
-              <label class="auth-field">
-                <span>Nombre de usuario</span>
-                <input id="register-username" name="username" type="text" autocomplete="username" placeholder="tu_usuario" />
-                <small class="field-hint">3-20 caracteres: letras, números, guion o guion bajo.</small>
-                <small class="field-error" data-error-for="register-username"></small>
-              </label>
-              <label class="auth-field">
-                <span>Email</span>
-                <input id="register-email" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" />
-                <small class="field-error" data-error-for="register-email"></small>
-              </label>
-              <label class="auth-field">
-                <span>Contraseña</span>
-                <div class="password-field">
-                  <input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" />
-                  <button class="password-toggle" type="button" data-toggle-password="register-password" aria-label="Mostrar contraseña">Mostrar</button>
-                </div>
-                <div id="password-strength" class="password-strength" aria-live="polite">
-                  <span></span><span></span><span></span><span></span>
-                </div>
-                <small class="field-hint">Mayúscula, minúscula y número, mínimo 8 caracteres.</small>
-                <small class="field-error" data-error-for="register-password"></small>
-              </label>
-              <label class="auth-field">
-                <span>Confirmar contraseña</span>
-                <div class="password-field">
-                  <input id="register-confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Repite la contraseña" />
-                  <button class="password-toggle" type="button" data-toggle-password="register-confirm" aria-label="Mostrar contraseña">Mostrar</button>
-                </div>
-                <small class="field-error" data-error-for="register-confirm"></small>
-              </label>
-              <div id="register-message" class="auth-message" role="status" aria-live="polite"></div>
-              <button id="register-submit" class="auth-submit" type="submit">Crear cuenta</button>
-            </form>
-          </div>
-
-          <div id="profile-panel" role="tabpanel" hidden>
-            <div class="profile-heading">
-              <span id="profile-avatar" class="profile-avatar" aria-hidden="true">D</span>
-              <div><span class="eyebrow">CUENTA SONORA</span><h2 id="profile-name">demo</h2></div>
-            </div>
-            <p id="profile-email" class="profile-email"></p>
-            <div class="profile-preferences">
-              <div><span>Volumen</span><strong id="profile-volume">72%</strong></div>
-              <div><span>Último medio</span><strong id="profile-last-media">Sin reproducir</strong></div>
-              <div><span>Favoritos</span><strong id="profile-favorites">0</strong></div>
-            </div>
-            <button id="logout-button" class="auth-submit logout-button" type="button">Cerrar sesión</button>
+            <ol
+              id="track-list"
+              class="track-list"
+              aria-label="Pistas disponibles"
+            ></ol>
           </div>
         </section>
       </div>
+      <!-- FIN EXPLORAR -->
+
+      <!-- ===================================
+           VISTA 3: BIBLIOTECA
+           =================================== -->
+      <section
+        id="sonora-view-biblioteca"
+        class="sonora-view sonora-section-page"
+        data-view="biblioteca"
+        aria-labelledby="sonora-library-title"
+      >
+        <div class="sonora-page-heading">
+          <span class="eyebrow">
+            TU ESPACIO PERSONAL
+          </span>
+
+          <h1 id="sonora-library-title">
+            Tu biblioteca musical
+          </h1>
+
+          <p>
+            Organiza tus playlists, consulta tus favoritos
+            y disfruta de tu música.
+          </p>
+        </div>
+
+
+<div class="sonora-library-banner">
+  <div class="sonora-library-banner-copy">
+    <span class="eyebrow">TU MÚSICA, A TU MANERA</span>
+
+    <h2>Tu colección personal</h2>
+
+    <p>
+      Guarda tus canciones favoritas, crea playlists
+      y disfruta de una experiencia musical única.
+    </p>
+
+    <div class="sonora-library-banner-label">
+      <span aria-hidden="true">♥</span>
+      Tu espacio en SONORA
     </div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+  </div>
+
+  <div class="sonora-library-banner-art" aria-hidden="true">
+    <span>♫</span>
+  </div>
+</div>
+
+
+        <div id="sonora-library-content"></div>
+      </section>
+      <!-- FIN BIBLIOTECA -->
+
+
+<!-- VISTA: MI MÚSICA -->
+<div
+  id="sonora-view-mi-musica"
+  class="sonora-view"
+  data-view="mi-musica"
+  hidden
+>
+  <section class="sonora-local-header">
+    <span class="eyebrow">TU MÚSICA LOCAL</span>
+    <h1>Tu música, sin límites.</h1>
+    <p>
+      Importa tus canciones y vídeos desde tu dispositivo
+      para disfrutarlos en SONORA.
+    </p>
+  </section>
+
+  <section class="sonora-local-import">
+    <div class="sonora-local-import-icon">♫</div>
+    <h2>Tu colección personal</h2>
+    <p>
+      Añade archivos multimedia desde tu ordenador.
+    </p>
+    <div id="sonora-local-import-controls"></div>
+  </section>
+
+
+<!-- ARCHIVOS IMPORTADOS -->
+<section class="sonora-local-files">
+  <div class="sonora-local-files-heading">
+    <h2>Archivos importados</h2>
+    <span id="sonora-local-files-count">0 archivos</span>
+  </div>
+
+  <div id="sonora-local-files-list">
+    <p class="sonora-local-empty">
+      Todavía no has importado canciones ni vídeos.
+    </p>
+  </div>
+</section>
+
+</div>
+
+
+      <!-- ===================================
+           VISTA 4: ESTUDIO
+           =================================== -->
+      <section
+        id="sonora-view-estudio"
+        class="sonora-view sonora-section-page"
+        data-view="estudio"
+        aria-labelledby="sonora-studio-title"
+      >
+        <div class="sonora-page-heading">
+          <span class="eyebrow">
+            SONORA STUDIO
+          </span>
+
+          <h1 id="sonora-studio-title">
+            Estudio de sonido
+          </h1>
+
+          <p>
+            Explora las frecuencias y personaliza
+            tu experiencia de audio.
+          </p>
+        </div>
+
+        <div id="sonora-studio-content"></div>
+      </section>
+      <!-- FIN ESTUDIO -->
+
+    </main>
+
+    <!-- ===================================
+         REPRODUCTOR INFERIOR
+         =================================== -->
+    <footer
+      class="player-bar"
+      aria-label="Controles del reproductor"
+    >
+
+      <div class="now-playing">
+        <div
+          id="now-artwork"
+          class="mini-artwork"
+          aria-hidden="true"
+        >♫</div>
+
+        <div class="now-copy">
+          <strong id="now-title">
+            Nada en reproducción
+          </strong>
+
+          <span id="now-creator">
+            Elige una pista del catálogo
+          </span>
+        </div>
+
+        <span
+          id="media-type-chip"
+          class="media-type-chip"
+          hidden
+        ></span>
+      </div>
+
+      <div class="playback">
+
+        <div class="playback-controls">
+          <button
+            id="shuffle-button"
+            class="icon-button secondary-control"
+            type="button"
+            aria-label="Activar reproducción aleatoria"
+            aria-pressed="false"
+          >⤨</button>
+
+          <button
+            id="previous-button"
+            class="icon-button"
+            type="button"
+            aria-label="Anterior"
+          >|◀</button>
+
+          <button
+            id="play-button"
+            class="play-button"
+            type="button"
+            aria-label="Reproducir"
+            disabled
+          >▶</button>
+
+          <button
+            id="next-button"
+            class="icon-button"
+            type="button"
+            aria-label="Siguiente"
+          >▶|</button>
+
+          <button
+            id="repeat-button"
+            class="icon-button secondary-control"
+            type="button"
+            aria-label="Repetición desactivada"
+            aria-pressed="false"
+          >↻</button>
+        </div>
+
+        <div class="timeline">
+          <span
+            id="elapsed-time"
+            class="time-label"
+          >0:00</span>
+
+          <input
+            id="seek-slider"
+            class="range-slider seek-slider"
+            type="range"
+            min="0"
+            max="0"
+            step="0.1"
+            value="0"
+            aria-label="Posición de reproducción"
+            disabled
+          />
+
+          <span
+            id="total-time"
+            class="time-label"
+          >0:00</span>
+        </div>
+
+      </div>
+
+      <div class="volume-control">
+        <button
+          id="mute-button"
+          class="volume-button"
+          type="button"
+          aria-label="Silenciar"
+          aria-pressed="false"
+        >
+          <span
+            class="volume-icon"
+            aria-hidden="true"
+          >◖</span>
+        </button>
+
+        <input
+          id="volume-slider"
+          class="range-slider volume-slider"
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          value="0.72"
+          aria-label="Volumen"
+        />
+      </div>
+    </footer>
+
+    <!-- MENSAJES -->
+    <div
+      id="status-message"
+      class="status-message"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+    <!-- ===================================
+         AUTENTICACIÓN
+         =================================== -->
+    <div
+      id="auth-overlay"
+      class="auth-overlay"
+      hidden
+    >
+      <section
+        id="auth-dialog"
+        class="auth-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-title"
+      >
+        <button
+          id="auth-close"
+          class="auth-close"
+          type="button"
+          aria-label="Cerrar"
+        >×</button>
+
+        <div class="auth-brand">
+          <span
+            class="brand-mark"
+            aria-hidden="true"
+          >S</span>
+          <span>SONORA</span>
+        </div>
+
+        <div
+          id="auth-tabs"
+          class="auth-tabs"
+          role="tablist"
+          aria-label="Acceso"
+        >
+          <button
+            id="login-tab"
+            class="auth-tab active"
+            type="button"
+            role="tab"
+            aria-selected="true"
+          >
+            Iniciar sesión
+          </button>
+
+          <button
+            id="register-tab"
+            class="auth-tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+          >
+            Crear cuenta
+          </button>
+        </div>
+
+        <!-- INICIAR SESIÓN -->
+        <div
+          id="login-panel"
+          role="tabpanel"
+        >
+          <h2 id="auth-title">
+            Tu música, en tu perfil
+          </h2>
+
+          <p class="auth-lead">
+            Accede a tu música, favoritos y preferencias
+            desde cualquier dispositivo.
+          </p>
+
+          <form id="login-form" novalidate>
+            <label class="auth-field">
+              <span>Correo electrónico</span>
+
+              <input
+                id="login-identity"
+                name="identity"
+                type="email"
+                autocomplete="email"
+                placeholder="nombre@ejemplo.com"
+              />
+
+              <small
+                class="field-error"
+                data-error-for="login-identity"
+              ></small>
+            </label>
+
+            <label class="auth-field">
+              <span>Contraseña</span>
+
+              <div class="password-field">
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="••••••••"
+                />
+
+                <button
+                  class="password-toggle"
+                  type="button"
+                  data-toggle-password="login-password"
+                  aria-label="Mostrar contraseña"
+                >
+                  Mostrar
+                </button>
+              </div>
+
+              <small
+                class="field-error"
+                data-error-for="login-password"
+              ></small>
+            </label>
+
+            <div
+              id="login-message"
+              class="auth-message"
+              role="status"
+              aria-live="polite"
+            ></div>
+
+            <button
+              id="login-submit"
+              class="auth-submit"
+              type="submit"
+            >
+              Iniciar sesión
+            </button>
+          </form>
+
+          <button
+            id="guest-login"
+            class="guest-button"
+            type="button"
+          >
+            Continuar como invitado
+          </button>
+        </div>
+
+        <!-- CREAR CUENTA -->
+        <div
+          id="register-panel"
+          role="tabpanel"
+          hidden
+        >
+          <h2>Crea tu espacio SONORA</h2>
+
+          <p class="auth-lead">
+            Crea tu cuenta y guarda tus preferencias
+            musicales con SONORA.
+          </p>
+
+          <form id="register-form" novalidate>
+            <label class="auth-field">
+              <span>Nombre de usuario</span>
+
+              <input
+                id="register-username"
+                name="username"
+                type="text"
+                autocomplete="username"
+                placeholder="tu_usuario"
+              />
+
+              <small class="field-hint">
+                3-20 caracteres: letras, números,
+                guion o guion bajo.
+              </small>
+
+              <small
+                class="field-error"
+                data-error-for="register-username"
+              ></small>
+            </label>
+
+            <label class="auth-field">
+              <span>Email</span>
+
+              <input
+                id="register-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                placeholder="nombre@ejemplo.com"
+              />
+
+              <small
+                class="field-error"
+                data-error-for="register-email"
+              ></small>
+            </label>
+
+            <label class="auth-field">
+              <span>Contraseña</span>
+
+              <div class="password-field">
+                <input
+                  id="register-password"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Mínimo 8 caracteres"
+                />
+
+                <button
+                  class="password-toggle"
+                  type="button"
+                  data-toggle-password="register-password"
+                  aria-label="Mostrar contraseña"
+                >
+                  Mostrar
+                </button>
+              </div>
+
+              <div
+                id="password-strength"
+                class="password-strength"
+                aria-live="polite"
+              >
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+
+              <small class="field-hint">
+                Mayúscula, minúscula y número,
+                mínimo 8 caracteres.
+              </small>
+
+              <small
+                class="field-error"
+                data-error-for="register-password"
+              ></small>
+            </label>
+
+            <label class="auth-field">
+              <span>Confirmar contraseña</span>
+
+              <div class="password-field">
+                <input
+                  id="register-confirm"
+                  name="confirm"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Repite la contraseña"
+                />
+
+                <button
+                  class="password-toggle"
+                  type="button"
+                  data-toggle-password="register-confirm"
+                  aria-label="Mostrar contraseña"
+                >
+                  Mostrar
+                </button>
+              </div>
+
+              <small
+                class="field-error"
+                data-error-for="register-confirm"
+              ></small>
+            </label>
+
+            <div
+              id="register-message"
+              class="auth-message"
+              role="status"
+              aria-live="polite"
+            ></div>
+
+            <button
+              id="register-submit"
+              class="auth-submit"
+              type="submit"
+            >
+              Crear cuenta
+            </button>
+          </form>
+        </div>
+
+        <!-- PERFIL -->
+        <div
+          id="profile-panel"
+          role="tabpanel"
+          hidden
+        >
+          <div class="profile-heading">
+            <span
+              id="profile-avatar"
+              class="profile-avatar"
+              aria-hidden="true"
+            >D</span>
+
+            <div>
+              <span class="eyebrow">
+                CUENTA SONORA
+              </span>
+
+              <h2 id="profile-name">demo</h2>
+            </div>
+          </div>
+
+          <p
+            id="profile-email"
+            class="profile-email"
+          ></p>
+
+          <div class="profile-preferences">
+            <div>
+              <span>Volumen</span>
+              <strong id="profile-volume">72%</strong>
+            </div>
+
+            <div>
+              <span>Último medio</span>
+              <strong id="profile-last-media">
+                Sin reproducir
+              </strong>
+            </div>
+
+            <div>
+              <span>Favoritos</span>
+              <strong id="profile-favorites">0</strong>
+            </div>
+          </div>
+
+          <button
+            id="logout-button"
+            class="auth-submit logout-button"
+            type="button"
+          >
+            Cerrar sesión
+          </button>
+        </div>
+
+      </section>
+    </div>
+
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
 </html>

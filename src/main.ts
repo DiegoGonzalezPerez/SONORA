@@ -14,6 +14,14 @@ import { PlayerApp } from "./block-a/ui/app";
 import { AuthView } from "./block-a/ui/auth-view";
 import { PlaylistView } from "./block-a/ui/playlist-view";
 import { setupMobileMenu } from "./block-a/ui/mobile-menu";
+import { setupNavigation } from "./block-a/ui/navigation";
+import { setupJamendoSearch } from "./block-a/jamendo/jamendo-search";
+import { JamendoRegistry } from "./block-a/jamendo/jamendo-registry";
+import { setupLocalMusic } from "./block-a/ui/local-music";
+
+import { PlaylistService } from "./block-a/playlists/playlist-service";
+import { getJamendoTracksByIds } from "./block-a/jamendo/jamendo-service";
+
 
 import "./block-b/player/equalizer-controls.css";
 import "./block-b/player/frequency-visualizer.css";
@@ -28,12 +36,14 @@ const video = document.querySelector<HTMLVideoElement>("#video-stage");
 if (!video) throw new Error("No se encontró el elemento de vídeo del reproductor.");
 
 const player = new PlayerCore(video, catalog.items);
+const jamendoRegistry = new JamendoRegistry(catalog.items, player);
 const auth = new AuthService(
   isSupabaseConfigured ? new SupabaseAuthAdapter() : new WebCryptoAuthAdapter(),
 );
 const authView = new AuthView(auth);
 const app = new PlayerApp(catalog.items, catalog.playlists, player, auth);
 const fileImporter = new FileImportController(player, (tracks) => app.addImportedItems(tracks));
+setupLocalMusic(player);
 const frequencyVisualizer = new FrequencyVisualizer(player);
 const equalizerControls = new EqualizerControls(player);
 const queueControls = new QueueControls(player);
@@ -46,19 +56,87 @@ if (!playlistContainer) {
   throw new Error("No se encontró el contenedor de playlists.");
 }
 
-const playlistView = new PlaylistView(playlistContainer);
+const playlistView = new PlaylistView(
+  playlistContainer,
+  catalog.items,
+  player
+);
+
+const playlistService = new PlaylistService();
+
+let playlistLoadVersion = 0;
 
 auth.subscribe((state) => {
-  if (state.status === "authenticated" && state.user && isSupabaseConfigured) {
-    void playlistView.load();
-  } else if (state.status === "authenticated" && !isSupabaseConfigured) {
+  const version = ++playlistLoadVersion;
+
+  if (
+    state.status === "authenticated" &&
+    state.user &&
+    isSupabaseConfigured
+  ) {
+    const userId = state.user.id;
+
+    void (async () => {
+      try {
+        // 1. Recuperar las playlists de Supabase.
+        const playlists = await playlistService.getPlaylists();
+
+        if (version !== playlistLoadVersion) return;
+        if (auth.getSnapshot().user?.id !== userId) return;
+
+        // 2. Localizar los IDs de las canciones de Jamendo.
+        const jamendoIds = [
+          ...new Set(
+            playlists.flatMap((playlist) =>
+              playlist.item_ids.filter((id) =>
+                /^jamendo:\d+$/.test(id)
+              )
+            )
+          ),
+        ];
+
+
+        // 3. Recuperar los datos de las canciones online.
+        if (jamendoIds.length > 0) {
+          const tracks = await getJamendoTracksByIds(
+            jamendoIds
+          );
+
+          if (version !== playlistLoadVersion) return;
+          if (auth.getSnapshot().user?.id !== userId) return;
+
+          // 4. Registrarlas en SONORA.
+          jamendoRegistry.registerMany(tracks);
+        }
+      } catch (error) {
+        console.error(
+          "Error al recuperar canciones de Jamendo:",
+          error
+        );
+      }
+
+      // 5. Mostrar las playlists personales.
+      if (
+        version === playlistLoadVersion &&
+        auth.getSnapshot().user?.id === userId
+      ) {
+        await playlistView.load();
+      }
+    })();
+
+  } else if (
+    state.status === "authenticated" &&
+    !isSupabaseConfigured
+  ) {
     playlistContainer.querySelector("#playlist-list")!.textContent =
       "Configura Supabase para usar playlists personales.";
+
   } else if (state.status === "guest") {
     playlistContainer.querySelector("#playlist-list")!.textContent =
       "Inicia sesión para ver tus playlists.";
   }
 });
+
 
 
 void auth.restore();
@@ -77,3 +155,7 @@ window.addEventListener("pagehide", () => {
 });
 
 setupMobileMenu();
+
+setupNavigation();
+
+setupJamendoSearch(jamendoRegistry);
