@@ -12,11 +12,15 @@ export class FileImportController {
   private readonly importedTracks: Track[] = [];
 
   constructor(private readonly player: PlayerEngine) {
-    const toolbar = document.querySelector<HTMLElement>(".section-title");
-    const heading = toolbar?.firstElementChild;
-    if (!(heading instanceof HTMLElement)) {
-      throw new Error("No se encontró el encabezado del catálogo para montar la importación.");
-    }
+    const heading = document.getElementById(
+  "sonora-local-import-controls"
+);
+
+if (!heading) {
+  throw new Error(
+    "No se encontró el contenedor de importación de Mi música."
+  );
+}
 
     this.controls = document.createElement("div");
     this.controls.className = "feature-actions";
@@ -70,6 +74,14 @@ export class FileImportController {
       const tracks = importMediaFiles(Array.from(files));
       this.importedTracks.push(...tracks);
       tracks.forEach((track) => this.player.enqueue(track));
+
+
+window.dispatchEvent(
+  new CustomEvent("sonora:files-imported", {
+    detail: tracks,
+  })
+);
+
 
       const queue = [...this.player.getSnapshot().queue];
       await this.player.play(tracks[0], queue);

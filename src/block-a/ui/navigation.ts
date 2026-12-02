@@ -3,6 +3,7 @@ type SonoraSection =
   | "inicio"
   | "explorar"
   | "biblioteca"
+  | "mi-musica"
   | "estudio";
 
 const sections: {
@@ -13,6 +14,7 @@ const sections: {
   { id: "inicio", icon: "⌂", label: "Inicio" },
   { id: "explorar", icon: "◉", label: "Explorar" },
   { id: "biblioteca", icon: "♫", label: "Biblioteca" },
+  { id: "mi-musica", icon: "▣", label: "Mi música" },
   { id: "estudio", icon: "≋", label: "Estudio" },
 ];
 
@@ -125,6 +127,23 @@ export function setupNavigation(): void {
   function navigateTo(section: SonoraSection): void {
     restoreComponents();
 
+
+    // Actualizar la cabecera según la sección activa
+    const collectionName = document.getElementById("collection-name");
+
+    const sectionNames: Record<SonoraSection, string> = {
+      inicio: "Inicio",
+      explorar: "Explorar",
+      biblioteca: "Biblioteca",
+      "mi-musica": "Mi música",
+      estudio: "Estudio"
+    };
+
+    if (collectionName) {
+      collectionName.textContent = sectionNames[section];
+    }
+
+
     // Mostrar solamente la pantalla seleccionada
     views.forEach((view, id) => {
       view.hidden = id !== section;
@@ -190,6 +209,7 @@ export function setupNavigation(): void {
       section === "inicio" ||
       section === "explorar" ||
       section === "biblioteca" ||
+      section === "mi-musica" ||
       section === "estudio"
     ) {
       navigateTo(section);
@@ -249,6 +269,36 @@ document
     playlists?.scrollIntoView({
       behavior: "smooth",
       block: "nearest"
+    });
+  });
+
+  // SONORA — Búsqueda desde las tarjetas de géneros
+  const genreCards = document.querySelectorAll<HTMLButtonElement>(
+    ".sonora-genre-card"
+  );
+
+  const searchInput = document.querySelector<HTMLInputElement>(
+    "#sonora-search-input"
+  );
+
+  const searchButton = document.querySelector<HTMLButtonElement>(
+    ".sonora-search-box button"
+  );
+
+  genreCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      const genre = card.dataset.genre;
+
+      if (!genre || !searchInput || !searchButton) return;
+
+      searchInput.value = genre;
+      searchButton.click();
+
+      document.querySelector(".sonora-search-section")
+        ?.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
     });
   });
 

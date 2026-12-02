@@ -2852,6 +2852,1185 @@ a:focus-visible {
 }
 
 
+/* =========================================
+   SONORA 2.0 — Resultados de Jamendo
+   ========================================= */
+
+.sonora-jamendo-results {
+  min-width: 0;
+  margin-top: 24px;
+}
+
+.sonora-jamendo-results > h3 {
+  margin: 0 0 18px;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.sonora-jamendo-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sonora-jamendo-track {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 14px;
+  background: #1c1e25;
+  transition: background 180ms ease;
+}
+
+.sonora-jamendo-track:hover {
+  background: #282432;
+  border-color: rgba(192,148,255,.3);
+}
+
+/* Portadas: impedir que ocupen toda la pantalla */
+.sonora-jamendo-artwork {
+  width: 58px;
+  height: 58px;
+  min-width: 58px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #813cdb, #17383d);
+}
+
+.sonora-jamendo-artwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sonora-jamendo-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sonora-jamendo-info strong {
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sonora-jamendo-info span {
+  overflow: hidden;
+  color: #a9a7b7;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sonora-jamendo-duration {
+  flex-shrink: 0;
+  color: #aaa7b4;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .sonora-jamendo-results {
+    margin-top: 18px;
+  }
+
+  .sonora-jamendo-track {
+    gap: 10px;
+    padding: 9px;
+  }
+
+  .sonora-jamendo-artwork {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+  }
+
+  .sonora-jamendo-info strong {
+    font-size: 12px;
+  }
+
+  .sonora-jamendo-info span,
+  .sonora-jamendo-duration {
+    font-size: 10px;
+  }
+}
+
+
+/* SONORA — Añadir canciones de Jamendo */
+
+.sonora-jamendo-add {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid rgba(183, 243, 107, .3);
+  border-radius: 11px;
+  background: rgba(183, 243, 107, .08);
+  color: #b7f36b;
+  font-size: 23px;
+  cursor: pointer;
+  transition: background 180ms ease;
+}
+
+.sonora-jamendo-add:hover {
+  background: rgba(183, 243, 107, .2);
+}
+
+.sonora-jamendo-add:focus-visible {
+  outline: 2px solid #b7f36b;
+  outline-offset: 3px;
+}
+
+
+/* SONORA — Canciones dentro de Biblioteca */
+
+.playlist-tracks-container {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255,255,255,.1);
+}
+
+.playlist-tracks-container[hidden] {
+  display: none !important;
+}
+
+.playlist-tracks-heading {
+  margin-bottom: 16px;
+}
+
+.playlist-tracks-heading h3 {
+  margin: 0 0 5px;
+  color: #fff;
+  font-size: 20px;
+}
+
+.playlist-tracks-heading p {
+  margin: 0;
+  color: #aaa4b9;
+  font-size: 12px;
+}
+
+.playlist-tracks-list {
+  display: grid;
+  gap: 10px;
+}
+
+.playlist-track-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 12px;
+  background: #1c1e25;
+}
+
+.playlist-track-artwork {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background-size: cover !important;
+  background-position: center !important;
+}
+
+.playlist-track-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.playlist-track-info strong {
+  overflow: hidden;
+  color: #fff;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playlist-track-info span,
+.playlist-track-duration {
+  color: #aaa4b9;
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .playlist-track-row {
+    gap: 10px;
+    padding: 9px;
+  }
+
+  .playlist-track-artwork {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+
+/* SONORA — Reproducción desde Biblioteca */
+
+.playlist-track-play {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: #b7f36b;
+  color: #141a10;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.playlist-track-play:hover {
+  transform: scale(1.08);
+  background: #d3ff94;
+}
+
+.playlist-track-play:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+
+/* SONORA — Quitar canciones desde Biblioteca */
+
+.playlist-track-remove {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid rgba(255, 130, 150, .4);
+  border-radius: 11px;
+  background: rgba(255, 130, 150, .08);
+  color: #ff91a4;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.playlist-track-remove:hover {
+  background: rgba(255, 130, 150, .18);
+}
+
+@media (max-width: 720px) {
+  .playlist-track-play,
+  .playlist-track-remove {
+    width: 34px;
+    height: 34px;
+  }
+
+  .playlist-track-row {
+    gap: 8px;
+  }
+}
+
+
+/* SONORA — ARTISTA DESTACADO */
+
+.sonora-artist-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 330px;
+  padding: 45px 52px;
+  margin-bottom: 30px;
+  overflow: hidden;
+  border: 1px solid rgba(185, 115, 255, .3);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 78% 45%, rgba(166, 65, 228, .45), transparent 43%),
+    linear-gradient(120deg, #21122f 0%, #361645 55%, #171a35 100%);
+}
+
+.sonora-artist-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 560px;
+}
+
+.sonora-artist-label {
+  color: #d7a4ff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.sonora-artist-copy h2 {
+  margin: 14px 0 8px;
+  color: #fff;
+  font-size: clamp(48px, 6vw, 82px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -3px;
+}
+
+.sonora-artist-tagline {
+  color: #b7fa70;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.sonora-artist-description {
+  max-width: 440px;
+  margin: 15px 0 24px;
+  color: #ded5e7;
+  line-height: 1.65;
+}
+
+.sonora-artist-button {
+  padding: 14px 24px;
+}
+
+
+
+.sonora-artist-visual {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 52%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+
+
+.sonora-artist-watermark {
+  color: rgba(222, 154, 255, .13);
+  font-size: clamp(180px, 23vw, 350px);
+  font-weight: 900;
+  transform: rotate(-12deg);
+}
+
+.sonora-artist-crown {
+  position: absolute;
+  right: 15%;
+  top: 12%;
+  color: #cc82ff;
+  font-size: 72px;
+  text-shadow: 0 0 40px rgba(184, 82, 255, .6);
+}
+
+@media (max-width: 700px) {
+  .sonora-artist-hero {
+    min-height: 320px;
+    padding: 32px 24px;
+  }
+
+  .sonora-artist-visual {
+  width: 75%;
+  opacity: 0.3;
+}
+
+  .sonora-artist-copy h2 {
+    font-size: 52px;
+  }
+
+  .sonora-artist-tagline {
+    font-size: 17px;
+  }
+}
+
+
+/* Inicio: mostrar únicamente la portada de artista */
+#sonora-view-inicio #sonora-feature {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Botón principal de Quevedo */
+.sonora-artist-hero .sonora-artist-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 13px 25px;
+  border: none;
+  border-radius: 999px;
+  background: #b7fa70;
+  color: #141414;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .2s ease, background .2s ease;
+}
+
+.sonora-artist-hero .sonora-artist-button:hover {
+  background: #cbff94;
+  transform: translateY(-2px);
+}
+
+
+
+
+.sonora-artist-image {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  transform: translateY(0);
+}
+
+
+/* EXPLORAR — Diseño centrado en Jamendo */
+
+#sonora-view-explorar .sonora-search-section {
+  margin-top: 20px;
+}
+
+#sonora-view-explorar #sonora-catalog {
+  display: none;
+}
+
+
+/* SONORA — Explorar por géneros */
+
+.sonora-genres {
+  margin: 30px 0 120px;
+}
+
+.sonora-genres-heading {
+  margin-bottom: 22px;
+}
+
+.sonora-genres-heading h2 {
+  margin: 9px 0;
+  color: #fff;
+  font-size: 27px;
+  font-weight: 800;
+}
+
+.sonora-genres-heading p {
+  color: #aaa4b5;
+  font-size: 14px;
+}
+
+.sonora-genres-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sonora-genre-card {
+  position: relative;
+  display: flex;
+  min-height: 135px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 22px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 20px;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.sonora-genre-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 35px rgba(0,0,0,.25);
+}
+
+.sonora-genre-card span {
+  font-size: 28px;
+  opacity: .8;
+}
+
+.sonora-genre-card strong {
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.genre-pop {
+  background: linear-gradient(135deg,#682b72,#a5418c);
+}
+
+.genre-rock {
+  background: linear-gradient(135deg,#56314b,#a04b51);
+}
+
+.genre-electronic {
+  background: linear-gradient(135deg,#174a58,#2786a0);
+}
+
+.genre-jazz {
+  background: linear-gradient(135deg,#71512b,#b77a39);
+}
+
+.genre-ambient {
+  background: linear-gradient(135deg,#254f60,#6272a7);
+}
+
+.genre-hiphop {
+  background: linear-gradient(135deg,#492c76,#8757b7);
+}
+
+@media (max-width: 700px) {
+  .sonora-genres-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sonora-genre-card {
+    min-height: 110px;
+    padding: 16px;
+    border-radius: 15px;
+  }
+
+  .sonora-genre-card strong {
+    font-size: 18px;
+  }
+}
+
+
+/* SONORA — Biblioteca sin banner decorativo */
+
+#sonora-view-biblioteca .sonora-library-banner {
+  display: none;
+}
+
+
+/* SONORA — Nueva cabecera de playlists */
+
+#sonora-view-biblioteca .playlist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+#sonora-view-biblioteca .playlist-header h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+#sonora-view-biblioteca #create-playlist {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 44px;
+  padding: 11px 20px;
+  border: none;
+  border-radius: 12px;
+  background: #b7fa70;
+  color: #141414;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+#sonora-view-biblioteca #create-playlist:hover {
+  background: #cbff94;
+}
+
+@media (max-width: 600px) {
+  #sonora-view-biblioteca .playlist-header h2 {
+    font-size: 20px;
+  }
+
+  #sonora-view-biblioteca #create-playlist {
+    min-height: 40px;
+    padding: 9px 13px;
+    font-size: 12px;
+  }
+}
+
+
+/* SONORA — Biblioteca con tarjetas de playlists */
+
+#sonora-view-biblioteca #playlist-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 18px;
+  margin-bottom: 30px;
+}
+
+#sonora-view-biblioteca .sonora-playlist-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 18px;
+  background: #201b2b;
+  transition: transform .2s ease, border-color .2s ease;
+}
+
+#sonora-view-biblioteca .sonora-playlist-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(183,250,112,.4);
+}
+
+#sonora-view-biblioteca .sonora-playlist-open {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+}
+
+#sonora-view-biblioteca .sonora-playlist-open.active {
+  outline: 2px solid #b7fa70;
+  outline-offset: 4px;
+}
+
+#sonora-view-biblioteca .sonora-playlist-cover {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #7838aa, #d57195);
+}
+
+#sonora-view-biblioteca .sonora-playlist-cover[data-variant="1"] {
+  background: linear-gradient(135deg, #2b637a, #7655b6);
+}
+
+#sonora-view-biblioteca .sonora-playlist-cover[data-variant="2"] {
+  background: linear-gradient(135deg, #a65d42, #7133a1);
+}
+
+#sonora-view-biblioteca .sonora-playlist-cover[data-variant="3"] {
+  background: linear-gradient(135deg, #385c76, #408d78);
+}
+
+#sonora-view-biblioteca .sonora-playlist-cover span {
+  color: rgba(255,255,255,.9);
+  font-size: 58px;
+  text-shadow: 0 8px 25px rgba(0,0,0,.25);
+}
+
+#sonora-view-biblioteca .sonora-playlist-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 4px 8px;
+}
+
+#sonora-view-biblioteca .sonora-playlist-info strong {
+  color: #fff;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+#sonora-view-biblioteca .sonora-playlist-info span {
+  color: #aaa4b5;
+  font-size: 13px;
+}
+
+#sonora-view-biblioteca .sonora-playlist-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+#sonora-view-biblioteca .sonora-playlist-delete {
+  width: auto;
+  padding: 7px 12px;
+  border: 1px solid rgba(255,130,150,.3);
+  border-radius: 9px;
+  background: rgba(255,130,150,.08);
+  color: #ff91a4;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#sonora-view-biblioteca .sonora-playlist-delete:hover {
+  background: rgba(255,130,150,.2);
+}
+
+@media (max-width: 600px) {
+  #sonora-view-biblioteca #playlist-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  #sonora-view-biblioteca .sonora-playlist-card {
+    padding: 9px;
+  }
+
+  #sonora-view-biblioteca .sonora-playlist-cover span {
+    font-size: 40px;
+  }
+}
+
+
+/* SONORA — Ajustes finales de Biblioteca */
+
+#sonora-view-biblioteca .user-playlists {
+  width: 100%;
+  text-align: left;
+}
+
+#sonora-view-biblioteca .playlist-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 16px;
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+#sonora-view-biblioteca .playlist-header h2 {
+  width: auto;
+  margin: 0;
+  text-align: left;
+}
+
+#sonora-view-biblioteca #create-playlist {
+  display: inline-flex;
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+#sonora-view-biblioteca #playlist-list {
+  grid-template-columns: repeat(auto-fill, minmax(185px, 210px));
+  justify-content: start;
+  align-items: start;
+}
+
+@media (max-width: 600px) {
+  #sonora-view-biblioteca .playlist-header {
+    gap: 10px;
+  }
+
+  #sonora-view-biblioteca #playlist-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* SONORA — Pulido final de tarjetas */
+
+#sonora-view-biblioteca .sonora-playlist-open.active {
+  outline: none;
+}
+
+#sonora-view-biblioteca .sonora-playlist-card:has(.sonora-playlist-open.active) {
+  border-color: #b7fa70;
+  box-shadow: 0 0 0 1px rgba(183,250,112,.25);
+}
+
+#sonora-view-biblioteca .sonora-playlist-actions {
+  justify-content: flex-end;
+}
+
+#sonora-view-biblioteca .sonora-playlist-delete {
+  padding: 6px 10px;
+  font-size: 11px;
+  opacity: .75;
+}
+
+#sonora-view-biblioteca .sonora-playlist-delete:hover,
+#sonora-view-biblioteca .sonora-playlist-delete:focus-visible {
+  opacity: 1;
+}
+
+
+/* SONORA — Mi música local */
+
+.sonora-local-header {
+  margin-bottom: 28px;
+}
+
+.sonora-local-header h1 {
+  margin: 12px 0;
+  color: #fff;
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 850;
+}
+
+.sonora-local-header p {
+  color: #aaa4b5;
+  line-height: 1.6;
+}
+
+.sonora-local-import {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  padding: 38px 24px;
+  border: 2px dashed rgba(183,250,112,.25);
+  border-radius: 22px;
+  background: linear-gradient(135deg, #211a30, #171821);
+  text-align: center;
+}
+
+.sonora-local-import-icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 18px;
+  border-radius: 20px;
+  background: rgba(183,250,112,.12);
+  color: #b7fa70;
+  font-size: 40px;
+}
+
+.sonora-local-import h2 {
+  margin: 0 0 10px;
+  color: #fff;
+}
+
+.sonora-local-import p {
+  color: #aaa4b5;
+}
+
+.sonora-local-pending {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+/* SONORA — Importación en Mi música */
+
+#sonora-local-import-controls {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+#sonora-local-import-controls .feature-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+#sonora-local-import-controls button {
+  min-height: 46px;
+  padding: 12px 25px;
+  border: none;
+  border-radius: 12px;
+  background: #b7fa70;
+  color: #141414;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+#sonora-local-import-controls button:hover {
+  background: #cbff94;
+}
+
+#sonora-local-import-controls .section-hint {
+  color: #b7fa70;
+  text-align: center;
+}
+
+
+/* SONORA — Lista de archivos locales */
+
+.sonora-local-files {
+  margin-top: 30px;
+  padding: 26px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 20px;
+  background: #1b1725;
+}
+
+.sonora-local-files-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.sonora-local-files-heading h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 23px;
+}
+
+#sonora-local-files-count {
+  color: #aaa4b5;
+  font-size: 13px;
+}
+
+.sonora-local-empty {
+  padding: 25px 10px;
+  color: #aaa4b5;
+  text-align: center;
+}
+
+.sonora-local-file-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 12px;
+  background: #24202f;
+}
+
+.sonora-local-file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.sonora-local-file-info strong {
+  display: block;
+  overflow: hidden;
+  color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sonora-local-file-info span {
+  color: #aaa4b5;
+  font-size: 12px;
+}
+
+.sonora-local-file-play {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #b7fa70;
+  color: #141414;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .sonora-local-files {
+    padding: 16px;
+  }
+
+  .sonora-local-files-heading h2 {
+    font-size: 19px;
+  }
+}
+
+
+/* SONORA — Portadas de archivos importados */
+
+.sonora-local-file-artwork {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 25px;
+}
+
+
+/* SONORA — Navegación móvil de cinco secciones */
+
+@media (max-width: 720px) {
+
+  /* Cinco botones en una sola fila */
+  .sonora-navigation {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 30;
+
+    margin: 0;
+    padding: 5px;
+    border-radius: 15px;
+  }
+
+  /* Botones compactos */
+  .sonora-navigation .sonora-nav-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 51px;
+    gap: 3px;
+    padding: 5px 1px;
+    font-size: 9px;
+    text-align: center;
+  }
+
+  .sonora-navigation .sonora-nav-button > span:first-child {
+    font-size: 18px;
+  }
+
+  /* Reproductor por encima del menú */
+  .player-bar {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 75px;
+    z-index: 29;
+  }
+
+  /* Espacio para evitar que tapen el contenido */
+  .app-shell {
+    padding-bottom: 200px;
+  }
+}
+
+
+/* SONORA — Mejorar legibilidad de Quevedo en móvil */
+
+@media (max-width: 720px) {
+  .sonora-artist-visual {
+    opacity: 0.22;
+  }
+
+  .sonora-artist-copy {
+    position: relative;
+    z-index: 2;
+  }
+}
+
+
+/* SONORA — Biblioteca móvil compacta */
+
+@media (max-width: 720px) {
+
+  #sonora-view-biblioteca #playlist-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  #sonora-view-biblioteca .sonora-playlist-card {
+    padding: 9px;
+    border-radius: 15px;
+  }
+
+  #sonora-view-biblioteca .sonora-playlist-cover {
+    aspect-ratio: 1 / 1;
+  }
+
+  #sonora-view-biblioteca .sonora-playlist-open {
+    border: none;
+    box-shadow: none;
+  }
+
+  #sonora-view-biblioteca .sonora-playlist-open.active {
+    outline: none;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  #sonora-view-biblioteca .sonora-playlist-info {
+    padding: 11px 3px 6px;
+  }
+}
+
+
+/* SONORA — Mi música compacta en móvil */
+
+@media (max-width: 720px) {
+
+  .sonora-local-header {
+    margin-bottom: 20px;
+  }
+
+  .sonora-local-import {
+    min-height: 0;
+    padding: 26px 18px;
+    border-radius: 18px;
+  }
+
+  .sonora-local-import-icon {
+    width: 58px;
+    height: 58px;
+    margin-bottom: 12px;
+    font-size: 30px;
+  }
+
+  .sonora-local-import h2 {
+    font-size: 21px;
+  }
+
+  .sonora-local-import p {
+    margin: 8px 0;
+    font-size: 13px;
+  }
+
+  #sonora-local-import-controls {
+    margin-top: 12px;
+  }
+
+  .sonora-local-files {
+    margin-top: 20px;
+    padding: 18px;
+  }
+
+  .sonora-local-files-heading h2 {
+    font-size: 19px;
+  }
+}
+
+/* SONORA — Navegación principal simplificada */
+
+#sidebar-favorites-link,
+#sidebar-playlists-link {
+  display: none;
+}
+
+
+
+
+
+
+
+
+
+
+
 
 
 

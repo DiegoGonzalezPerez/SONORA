@@ -43,47 +43,16 @@
       
 <div id="mobile-menu-content" class="mobile-menu-content">
 
-  <!-- ACCESOS A TU MÚSICA -->
-  <div class="sonora-sidebar-library">
 
-    <div class="sonora-sidebar-section-heading">
-      <span>TU MÚSICA</span>
-    </div>
 
-    <button
-      id="sidebar-favorites-link"
-      class="sonora-sidebar-link"
-      type="button"
-    >
-      <span aria-hidden="true">♥</span>
-      <span>Favoritos</span>
-    </button>
+<!-- Colecciones internas: ocultas en la interfaz -->
+<nav
+  id="collection-list"
+  class="collection-list"
+  aria-label="Colecciones"
+  style="display: none"
+></nav>
 
-    <button
-      id="sidebar-playlists-link"
-      class="sonora-sidebar-link"
-      type="button"
-    >
-      <span aria-hidden="true">♫</span>
-      <span>Mis playlists</span>
-    </button>
-
-  </div>
-
-  <!-- COLECCIONES -->
-  <div class="sonora-sidebar-collections">
-
-    <div class="sonora-sidebar-section-heading">
-      <span>COLECCIONES</span>
-    </div>
-
-    <nav
-      id="collection-list"
-      class="collection-list"
-      aria-label="Colecciones"
-    ></nav>
-
-  </div>
 
   <!-- PLAYLISTS PERSONALES -->
   <div
@@ -143,10 +112,10 @@
 <section class="sonora-home-welcome">
   <div class="sonora-home-welcome-copy">
     <span class="eyebrow">BIENVENIDO A SONORA</span>
-    <h1>Tu música empieza aquí<span>.</span></h1>
+    <h1>Tu música preferida aqui<span>.</span></h1>
     <p>
-      Descubre nuevos sonidos, organiza tus favoritos
-      y disfruta de la música a tu manera.
+      Descubre nuevos sonidos, organiza tus canciones favoritas
+      y disfruta de la música a tu manera
     </p>
   </div>
 
@@ -154,6 +123,44 @@
     ✦
   </div>
 </section>
+
+
+<!-- ARTISTA DESTACADO: QUEVEDO -->
+<section class="sonora-artist-hero" aria-labelledby="artist-name">
+  <div class="sonora-artist-copy">
+    <span class="sonora-artist-label">
+      ✦ ARTISTA DESTACADO
+    </span>
+
+    <h2 id="artist-name">QUEVEDO</h2>
+
+    <p class="sonora-artist-tagline">
+      Uno de los artistas del momento.
+    </p>
+
+    <p class="sonora-artist-description">
+      Disfruta de su música y de sus nuevos sonidos en SONORA. Para disfrutar de su música y de mucho mas, explora nuestra música
+    </p>
+
+    <button
+      type="button"
+      class="button button-primary discover-music sonora-artist-button"
+    >
+      ▶ Explorar música
+    </button>
+  </div>
+
+  
+<div class="sonora-artist-visual" aria-hidden="true">
+  <img
+    src="/quevedo-sonora-retrato.png"
+    class="sonora-artist-image"
+    alt=""
+  />
+</div>
+
+</section>
+
 
 
         <!-- BANNER -->
@@ -299,31 +306,20 @@
         data-view="explorar"
       >
 
-<div class="sonora-explore-hero">
-  <div class="sonora-explore-hero-copy">
-    <span class="eyebrow">DESCUBRE TU MÚSICA</span>
-    <h1>Explora nuevos sonidos</h1>
-    <p>
-      Reproduce tu colección, importa tus canciones
-      y descubre todo lo que SONORA puede ofrecerte.
-    </p>
-  </div>
 
-  <div class="sonora-explore-hero-art" aria-hidden="true">
-    <span>♫</span>
-  </div>
-</div>
 
 
 <section class="sonora-search-section" aria-labelledby="sonora-search-title">
   <div class="sonora-search-heading">
     <div>
-      <span class="eyebrow">CATÁLOGO MUSICAL</span>
-      <h2 id="sonora-search-title">Encuentra tu próxima canción</h2>
-      <p>Busca artistas, canciones y nuevos sonidos.</p>
+      
+<span class="eyebrow">EXPLORAR / SONORA</span>
+<h2 id="sonora-search-title">Descubre tu próxima canción.</h2>
+<p>Busca artistas, géneros y canciones independientes.</p>
+
     </div>
 
-    <span class="sonora-search-tag">PRÓXIMAMENTE</span>
+    <span class="sonora-search-tag">JAMENDO</span>
   </div>
 
   <div class="sonora-search-box">
@@ -339,9 +335,54 @@
   </div>
 
   <p class="sonora-search-note">
-    Estamos preparando la búsqueda de música online con Jamendo.
+     Descubre música independiente gracias a Jamendo.
   </p>
 </section>
+
+
+<!-- EXPLORAR POR GÉNEROS -->
+<section class="sonora-genres">
+  <div class="sonora-genres-heading">
+    <div>
+      <span class="eyebrow">DESCUBRE NUEVOS SONIDOS</span>
+      <h2>Explora por géneros</h2>
+      <p>Encuentra música que encaje contigo.</p>
+    </div>
+  </div>
+
+  <div class="sonora-genres-grid">
+    <button class="sonora-genre-card genre-pop" type="button" data-genre="pop">
+      <span>♫</span>
+      <strong>Pop</strong>
+    </button>
+
+    <button class="sonora-genre-card genre-rock" type="button" data-genre="rock">
+      <span>⚡</span>
+      <strong>Rock</strong>
+    </button>
+
+    <button class="sonora-genre-card genre-electronic" type="button" data-genre="electronic">
+      <span>◈</span>
+      <strong>Electrónica</strong>
+    </button>
+
+    <button class="sonora-genre-card genre-jazz" type="button" data-genre="jazz">
+      <span>♬</span>
+      <strong>Jazz</strong>
+    </button>
+
+    <button class="sonora-genre-card genre-ambient" type="button" data-genre="ambient">
+      <span>〰</span>
+      <strong>Ambient</strong>
+    </button>
+
+    <button class="sonora-genre-card genre-hiphop" type="button" data-genre="hiphop">
+      <span>✦</span>
+      <strong>Hip-Hop</strong>
+    </button>
+  </div>
+</section>
+
 
 
         <section
@@ -438,6 +479,50 @@
         <div id="sonora-library-content"></div>
       </section>
       <!-- FIN BIBLIOTECA -->
+
+
+<!-- VISTA: MI MÚSICA -->
+<div
+  id="sonora-view-mi-musica"
+  class="sonora-view"
+  data-view="mi-musica"
+  hidden
+>
+  <section class="sonora-local-header">
+    <span class="eyebrow">TU MÚSICA LOCAL</span>
+    <h1>Tu música, sin límites.</h1>
+    <p>
+      Importa tus canciones y vídeos desde tu dispositivo
+      para disfrutarlos en SONORA.
+    </p>
+  </section>
+
+  <section class="sonora-local-import">
+    <div class="sonora-local-import-icon">♫</div>
+    <h2>Tu colección personal</h2>
+    <p>
+      Añade archivos multimedia desde tu ordenador.
+    </p>
+    <div id="sonora-local-import-controls"></div>
+  </section>
+
+
+<!-- ARCHIVOS IMPORTADOS -->
+<section class="sonora-local-files">
+  <div class="sonora-local-files-heading">
+    <h2>Archivos importados</h2>
+    <span id="sonora-local-files-count">0 archivos</span>
+  </div>
+
+  <div id="sonora-local-files-list">
+    <p class="sonora-local-empty">
+      Todavía no has importado canciones ni vídeos.
+    </p>
+  </div>
+</section>
+
+</div>
+
 
       <!-- ===================================
            VISTA 4: ESTUDIO
