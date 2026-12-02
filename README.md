@@ -22,6 +22,10 @@ src/
       web-crypto-auth.ts
       supabase-auth.ts
       supabase-client.ts
+    jamendo/
+      jamendo-search.ts          Búsqueda online y acciones de resultados
+      jamendo-service.ts         Consulta y conversión del catálogo Jamendo
+      jamendo-registry.ts        Registro de pistas online para UI y motor
     playlists/
       playlist-service.ts
       playlist-events.ts
@@ -30,6 +34,8 @@ src/
       auth-view.ts
       playlist-view.ts
       mobile-menu.ts
+      navigation.ts
+      local-music.ts
     style.css
   block-b/                      Bloque B: medios y reproducción
     catalog/
@@ -54,7 +60,7 @@ tsconfig.json
 
 `src/shared/types.ts` es la fuente común de `Track`, `Playlist`, `User`, `PlayerState` y `PlayerEngine`. La UI depende de la interfaz `PlayerEngine`, no de la clase concreta del motor, por lo que puede probarse con una implementación mock. El motor y el catálogo usan los mismos tipos.
 
-`createCatalog()` y `createToneSample()` aportan datos y medios de prueba sin servicios externos. La muestra de vídeo valida que el WebM generado se pueda decodificar y usa un flujo de lienzo con duración y búsqueda sincronizadas como alternativa. El botón **Importar archivos** acepta selecciones múltiples de audio y vídeo, comprueba que el navegador pueda leer sus metadatos, rechaza archivos corruptos/no compatibles y añade solo los válidos al final de la cola y al catálogo local. Comienza a reproducir el primer archivo válido. Las importaciones permanecen disponibles en **Todo el catálogo** durante la sesión actual. `AudioProcessor` conecta el elemento multimedia con Web Audio API; `FrequencyVisualizer` muestra el espectro en tiempo real mientras se reproduce. La conexión de audio se crea al iniciar la primera reproducción y se reanuda desde la acción del usuario.
+`createCatalog()` y `createToneSample()` aportan datos y medios de prueba sin servicios externos. La muestra de vídeo valida que el WebM generado se pueda decodificar y usa un flujo de lienzo con duración y búsqueda sincronizadas como alternativa. El botón **Importar archivos** acepta selecciones múltiples de audio y vídeo, comprueba que el navegador pueda leer sus metadatos, rechaza archivos corruptos/no compatibles y añade solo los válidos al catálogo, a la biblioteca local y a la cola. Comienza a reproducir el primer archivo válido. Los archivos importados están disponibles durante la sesión actual. La búsqueda Jamendo del Bloque A registra sus pistas online como fuentes HTTP(S) en el motor del Bloque B; el motor habilita CORS anónimo, aunque la reproducción depende de que el proveedor permita streaming web y CORS. `AudioProcessor` conecta el elemento multimedia con Web Audio API; `FrequencyVisualizer` muestra el espectro en tiempo real mientras se reproduce. La conexión de audio se crea al iniciar la primera reproducción y se reanuda desde la acción del usuario.
 
 ## Instalación y ejecución
 
@@ -76,9 +82,9 @@ npm run build
 npm run preview
 ```
 
-`npm test` ejecuta las pruebas de importación y liberación de archivos locales con el test runner integrado de Node.js.
+`npm test` ejecuta las pruebas del importador, la búsqueda Jamendo y la carga de fuentes online con el test runner integrado de Node.js.
 
-La aplicación arranca sin credenciales: en ese caso, el inicio de sesión usa almacenamiento local para la demo y las playlists personales requieren Supabase. Para conectar el proyecto, copia `.env.example` a `.env.local` y configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` con los datos del proyecto. Usa únicamente la clave pública `anon` en el cliente y configura las políticas RLS; nunca pongas una `service_role` en el frontend. `.env.local` está excluido de Git.
+La aplicación arranca sin credenciales: en ese caso, el inicio de sesión usa almacenamiento local para la demo y las playlists personales requieren Supabase. Para conectar el proyecto, copia `.env.example` a `.env.local` y configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` con los datos del proyecto. Para habilitar la búsqueda en Jamendo, registra una aplicación en [Jamendo Developer Portal](https://devportal.jamendo.com/) y configura `VITE_JAMENDO_CLIENT_ID`. Es un identificador público, no una clave secreta. Usa únicamente la clave pública `anon` en el cliente y configura las políticas RLS; nunca pongas una `service_role` en el frontend. `.env.local` está excluido de Git.
 
 ## Funcionalidad actual
 
@@ -87,6 +93,7 @@ La aplicación arranca sin credenciales: en ese caso, el inicio de sesión usa a
 - Panel de cola para reproducir, reordenar, quitar pistas y vaciarla.
 - Tres playlists de muestra y generación local de clips de audio y vídeo.
 - Importación desde la interfaz de formatos comunes de audio y vídeo, con selección múltiple y reproducción desde la cola.
+- Búsqueda de música independiente en Jamendo, enlace a la ficha del proveedor y su licencia, y opción de añadir pistas a playlists.
 - Analizador de frecuencias conectado al reproductor y visualizador responsive en tiempo real.
 - Ecualizador interactivo de cinco bandas con ajuste de -12 a +12 dB.
 - Inicio de sesión, registro, perfil, preferencias y favoritos con Supabase cuando está configurado, o localmente para la demo.

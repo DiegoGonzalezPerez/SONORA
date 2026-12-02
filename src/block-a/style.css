@@ -2933,6 +2933,13 @@ a:focus-visible {
   white-space: nowrap;
 }
 
+.sonora-jamendo-info a {
+  color: #b7fa70;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .sonora-jamendo-duration {
   flex-shrink: 0;
   color: #aaa7b4;

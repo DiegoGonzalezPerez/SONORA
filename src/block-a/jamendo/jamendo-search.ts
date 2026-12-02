@@ -49,13 +49,14 @@ export function setupJamendoSearch(
   let requestNumber = 0;
 
   async function performSearch(): Promise<void> {
+    const currentRequest = ++requestNumber;
     const query = input!.value.trim();
     if (!query) {
       results.replaceChildren();
+      button!.disabled = false;
+      button!.textContent = "Buscar";
       return;
     }
-
-    const currentRequest = ++requestNumber;
 
     button!.disabled = true;
     button!.textContent = "Buscando...";
@@ -116,7 +117,22 @@ export function setupJamendoSearch(
         const artist = document.createElement("span");
         artist.textContent = track.creator;
 
-        info.append(title, artist);
+        const attribution = document.createElement("a");
+        attribution.href = track.providerUrl;
+        attribution.target = "_blank";
+        attribution.rel = "noopener noreferrer";
+        attribution.textContent = "Jamendo";
+
+        info.append(title, artist, attribution);
+
+        if (track.licenseUrl) {
+          const license = document.createElement("a");
+          license.href = track.licenseUrl;
+          license.target = "_blank";
+          license.rel = "noopener noreferrer";
+          license.textContent = "Licencia";
+          info.append(license);
+        }
 
         const duration = document.createElement("span");
         duration.className = "sonora-jamendo-duration";

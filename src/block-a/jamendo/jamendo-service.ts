@@ -8,6 +8,7 @@ interface JamendoApiTrack {
   duration: number | string;
   image: string;
   audio: string;
+  shareurl?: string;
   license_ccurl?: string;
   musicinfo?: {
   tags?: {
@@ -29,6 +30,7 @@ interface JamendoApiResponse {
 export interface JamendoTrack extends Track {
   provider: "jamendo";
   providerId: string;
+  providerUrl: string;
   licenseUrl?: string;
   suggested?: boolean;
 }
@@ -36,9 +38,10 @@ export interface JamendoTrack extends Track {
 const API_URL = "https://api.jamendo.com/v3.0/tracks/";
 
 async function fetchTracks(
-  params: URLSearchParams
+  params: URLSearchParams,
+  request: typeof fetch,
 ): Promise<JamendoApiTrack[]> {
-  const response = await fetch(`${API_URL}?${params}`);
+  const response = await request(`${API_URL}?${params}`);
 
   if (!response.ok) {
     throw new Error("No se pudo conectar con Jamendo.");
@@ -58,10 +61,10 @@ async function fetchTracks(
 
 
 export async function searchJamendo(
-  query: string
+  query: string,
+  clientId = import.meta.env.VITE_JAMENDO_CLIENT_ID,
+  request: typeof fetch = fetch,
 ): Promise<JamendoTrack[]> {
-  const clientId = import.meta.env.VITE_JAMENDO_CLIENT_ID;
-
   if (!clientId) {
     throw new Error("Falta configurar Jamendo.");
   }
@@ -79,7 +82,8 @@ export async function searchJamendo(
     format: "json",
     limit: "20",
     imagesize: "300",
-    type: "single albumtrack"
+    type: "single albumtrack",
+    include: "licenses"
   });
 
   if (genres.includes(search)) {
@@ -89,7 +93,7 @@ export async function searchJamendo(
   }
 
   // Primero: búsqueda normal en Jamendo
-  let items = await fetchTracks(params);
+  let items = await fetchTracks(params, request);
   let suggested = false;
 
   if (items.length === 0) {
@@ -100,10 +104,10 @@ export async function searchJamendo(
       limit: "200",
       imagesize: "300",
       type: "single albumtrack",
-      include: "musicinfo"
+      include: "musicinfo licenses"
     });
 
-    const catalog = await fetchTracks(catalogParams);
+    const catalog = await fetchTracks(catalogParams, request);
 
     // Buscar coincidencias en los datos recibidos.
     const matches = catalog.filter((item) => {
@@ -132,23 +136,8 @@ export async function searchJamendo(
   }
 
   return items
-    .filter((item) => item.id && item.audio)
-    .map((item) => ({
-      id: `jamendo:${item.id}`,
-      provider: "jamendo" as const,
-      providerId: String(item.id),
-      title: item.name,
-      creator: item.artist_name,
-      artwork: item.image
-        ? `url("${item.image}")`
-        : "linear-gradient(135deg, #813cdb, #17383d)",
-      duration: Number(item.duration) || 0,
-      kind: "audio" as const,
-      source: item.audio,
-      licenseUrl: item.license_ccurl,
-      suggested,
-      description: `Canción de ${item.artist_name} · Jamendo`
-    }));
+    .map((item) => toJamendoTrack(item, suggested))
+    .filter((track): track is JamendoTrack => track !== null);
 }
 
 
@@ -161,10 +150,10 @@ export async function searchJamendo(
  */
 
 export async function getJamendoTracksByIds(
-  trackIds: string[]
+  trackIds: string[],
+  clientId = import.meta.env.VITE_JAMENDO_CLIENT_ID,
+  request: typeof fetch = fetch,
 ): Promise<JamendoTrack[]> {
-  const clientId = import.meta.env.VITE_JAMENDO_CLIENT_ID;
-
   if (!clientId) {
     throw new Error("Falta configurar Jamendo.");
   }
@@ -188,11 +177,12 @@ export async function getJamendoTracksByIds(
       format: "json",
       id,
       type: "single albumtrack",
-      limit: "1"
+      limit: "1",
+      include: "licenses"
     });
 
     try {
-      const results = await fetchTracks(params);
+      const results = await fetchTracks(params, request);
 
       const match = results.find(
         (item) => String(item.id) === id && item.audio
@@ -212,10 +202,11 @@ export async function getJamendoTracksByIds(
       client_id: clientId,
       format: "json",
       limit: "200",
-      type: "single albumtrack"
+      type: "single albumtrack",
+      include: "licenses"
     });
 
-    const generalTracks = await fetchTracks(params);
+    const generalTracks = await fetchTracks(params, request);
 
     for (const item of generalTracks) {
       const id = String(item.id);
@@ -229,23 +220,52 @@ export async function getJamendoTracksByIds(
   // Convertir los resultados al formato de SONORA.
   return ids
     .map((id) => recovered.get(id))
-    .filter(
-      (item): item is JamendoApiTrack =>
-        item !== undefined
-    )
-    .map((item) => ({
-      id: `jamendo:${item.id}`,
-      provider: "jamendo" as const,
-      providerId: String(item.id),
-      title: item.name,
-      creator: item.artist_name,
-      artwork: item.image
-        ? `url("${item.image}")`
-        : "linear-gradient(135deg, #813cdb, #17383d)",
-      duration: Number(item.duration) || 0,
-      kind: "audio" as const,
-      source: item.audio,
-      licenseUrl: item.license_ccurl,
-      description: `Canción de ${item.artist_name} · Jamendo`
-    }));
+    .filter((item): item is JamendoApiTrack => item !== undefined)
+    .map((item) => toJamendoTrack(item))
+    .filter((track): track is JamendoTrack => track !== null);
+}
+
+function toJamendoTrack(
+  item: JamendoApiTrack,
+  suggested = false,
+): JamendoTrack | null {
+  const providerId = String(item.id ?? "").trim();
+  const title = typeof item.name === "string" ? item.name.trim() : "";
+  const creator = typeof item.artist_name === "string" ? item.artist_name.trim() : "";
+  const source = safeHttpsUrl(item.audio);
+  const duration = Number(item.duration);
+
+  if (!providerId || !title || !creator || !source || !Number.isFinite(duration) || duration <= 0) {
+    return null;
+  }
+
+  const artwork = safeHttpsUrl(item.image);
+  return {
+    id: `jamendo:${providerId}`,
+    provider: "jamendo",
+    providerId,
+    title,
+    creator,
+    artwork: artwork
+      ? `url("${artwork}")`
+      : "linear-gradient(135deg, #813cdb, #17383d)",
+    duration,
+    kind: "audio",
+    source,
+    providerUrl: safeHttpsUrl(item.shareurl)
+      ?? `https://www.jamendo.com/track/${encodeURIComponent(providerId)}`,
+    licenseUrl: safeHttpsUrl(item.license_ccurl),
+    suggested,
+    description: `Canción de ${creator} · Jamendo`,
+  };
+}
+
+function safeHttpsUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
 }

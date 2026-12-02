@@ -6,8 +6,8 @@ import {
   type PlayerEngine,
   type PlayerState,
   type RepeatMode,
-} from "../../shared/types";
-import { AudioProcessor } from "./audio-processor";
+} from "../../shared/types.js";
+import { AudioProcessor } from "./audio-processor.js";
 
 type StateListener = (state: PlayerState) => void;
 
@@ -133,6 +133,7 @@ export class PlayerCore implements PlayerEngine {
         if (!source.trim()) throw new Error("El medio seleccionado no tiene una fuente válida.");
         this.disposeLivePlayback();
         this.media.srcObject = null;
+        this.media.crossOrigin = isHttpSource(source) ? "anonymous" : null;
         this.media.src = source;
         this.loadedItemId = target.id;
         this.state.duration = 0;
@@ -441,7 +442,7 @@ export class PlayerCore implements PlayerEngine {
     this.media.addEventListener("error", () => {
       const code = this.media.error?.code;
       const detail = code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
-        ? "El formato de este medio no es compatible con el navegador."
+        ? "El formato no es compatible o el servidor no permite reproducir este medio desde la web (CORS)."
         : "No se pudo cargar el medio seleccionado.";
       this.setError(detail);
     });
@@ -534,4 +535,8 @@ export class PlayerCore implements PlayerEngine {
 
 function messageFrom(error: unknown): string {
   return error instanceof Error ? error.message : "La reproducción se ha interrumpido.";
+}
+
+function isHttpSource(source: string): boolean {
+  return /^https?:\/\//i.test(source);
 }
