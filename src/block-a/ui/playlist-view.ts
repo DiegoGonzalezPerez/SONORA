@@ -21,6 +21,7 @@ export class PlaylistView {
 
 private playlists: UserPlaylist[] = [];
 private activePlaylistId: string | null = null;
+private activeDialog: HTMLDialogElement | null = null;
 
 private readonly handleAddTrack = (event: Event): void => {
   const trackId = (event as CustomEvent<PlaylistAddTrackDetail>).detail?.trackId;
@@ -141,20 +142,80 @@ this.renderPlaylists(playlists);
     }
   }
 
-  private async createPlaylist(): Promise<void> {
-    const name = window.prompt("Nombre de la nueva playlist:");
+  private createPlaylist(): void {
+    const { dialog, content, footer } = this.createDialogShell(
+      "TU BIBLIOTECA",
+      "Nueva playlist",
+      "Dale un nombre para encontrarla fácilmente.",
+    );
 
-    if (!name?.trim()) return;
+    const form = document.createElement("form");
+    form.className = "playlist-dialog-form";
+    form.id = "playlist-create-form";
 
-    try {
-      await this.service.createPlaylist(name);
-      this.showMessage("Playlist creada correctamente.");
-      await this.load();
-    } catch (error) {
-      this.showMessage(
-        error instanceof Error ? error.message : "Error al crear playlist"
-      );
-    }
+    const label = document.createElement("label");
+    label.className = "playlist-dialog-label";
+    label.htmlFor = "playlist-name-input";
+    label.textContent = "Nombre de la playlist";
+
+    const input = document.createElement("input");
+    input.id = "playlist-name-input";
+    input.className = "playlist-dialog-input";
+    input.name = "playlistName";
+    input.type = "text";
+    input.maxLength = 80;
+    input.required = true;
+    input.autocomplete = "off";
+    input.placeholder = "Por ejemplo, Mis favoritas";
+
+    const errorMessage = document.createElement("p");
+    errorMessage.className = "playlist-dialog-error";
+    errorMessage.setAttribute("role", "status");
+    errorMessage.setAttribute("aria-live", "polite");
+
+    const cancelButton = document.createElement("button");
+    cancelButton.type = "button";
+    cancelButton.className = "playlist-picker-cancel";
+    cancelButton.textContent = "Cancelar";
+    cancelButton.addEventListener("click", () => dialog.close());
+
+    const createButton = document.createElement("button");
+    createButton.type = "submit";
+    createButton.setAttribute("form", form.id);
+    createButton.className = "playlist-dialog-primary";
+    createButton.textContent = "Crear playlist";
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = input.value.trim();
+      if (!name) {
+        errorMessage.textContent = "Escribe un nombre para la playlist.";
+        input.focus();
+        return;
+      }
+
+      createButton.disabled = true;
+      cancelButton.disabled = true;
+      createButton.textContent = "Creando…";
+      void this.service.createPlaylist(name).then(async () => {
+        dialog.close();
+        this.showMessage("Playlist creada correctamente.");
+        await this.load();
+      }).catch((error: unknown) => {
+        errorMessage.textContent = error instanceof Error
+          ? error.message
+          : "Error al crear playlist.";
+        createButton.disabled = false;
+        cancelButton.disabled = false;
+        createButton.textContent = "Crear playlist";
+      });
+    });
+
+    form.append(label, input, errorMessage);
+    footer.append(cancelButton, createButton);
+    content.append(form, footer);
+    this.showDialog(dialog);
+    input.focus();
   }
 
 
@@ -229,21 +290,8 @@ private renderPlaylists(playlists: UserPlaylist[]): void {
       `Eliminar playlist ${playlist.name}`
     );
 
-    deleteButton.addEventListener("click", async () => {
-      if (!window.confirm(`¿Eliminar "${playlist.name}"?`)) {
-        return;
-      }
-
-      try {
-        await this.service.deletePlaylist(playlist.id);
-        await this.load();
-      } catch (error) {
-        this.showMessage(
-          error instanceof Error
-            ? error.message
-            : "Error al eliminar playlist"
-        );
-      }
+    deleteButton.addEventListener("click", () => {
+      this.confirmDeletePlaylist(playlist);
     });
 
     actions.append(deleteButton);
@@ -252,32 +300,156 @@ private renderPlaylists(playlists: UserPlaylist[]): void {
   });
 }
 
+private confirmDeletePlaylist(playlist: UserPlaylist): void {
+  const { dialog, content, footer } = this.createDialogShell(
+    "TU BIBLIOTECA",
+    "Eliminar playlist",
+    playlist.name,
+  );
+
+  const warning = document.createElement("p");
+  warning.className = "playlist-dialog-warning";
+  warning.textContent =
+    "Se eliminará esta playlist, pero no se borrarán los archivos de tu dispositivo. Esta acción no se puede deshacer.";
+
+  const errorMessage = document.createElement("p");
+  errorMessage.className = "playlist-dialog-error";
+  errorMessage.setAttribute("role", "status");
+  errorMessage.setAttribute("aria-live", "polite");
+
+  const cancelButton = document.createElement("button");
+  cancelButton.type = "button";
+  cancelButton.className = "playlist-picker-cancel";
+  cancelButton.textContent = "Cancelar";
+  cancelButton.addEventListener("click", () => dialog.close());
+
+  const deleteButton = document.createElement("button");
+  deleteButton.type = "button";
+  deleteButton.className = "playlist-dialog-danger";
+  deleteButton.textContent = "Eliminar playlist";
+  deleteButton.addEventListener("click", async () => {
+    deleteButton.disabled = true;
+    cancelButton.disabled = true;
+    deleteButton.textContent = "Eliminando…";
+    try {
+      await this.service.deletePlaylist(playlist.id);
+      if (this.activePlaylistId === playlist.id) {
+        this.activePlaylistId = null;
+        const tracksContainer = this.container.querySelector<HTMLElement>(
+          "#playlist-tracks-container",
+        );
+        if (tracksContainer) tracksContainer.hidden = true;
+      }
+      dialog.close();
+      await this.load();
+      this.showMessage(`Playlist "${playlist.name}" eliminada.`);
+    } catch (error) {
+      errorMessage.textContent = error instanceof Error
+        ? error.message
+        : "Error al eliminar playlist.";
+      deleteButton.disabled = false;
+      cancelButton.disabled = false;
+      deleteButton.textContent = "Eliminar playlist";
+    }
+  });
+
+  footer.append(cancelButton, deleteButton);
+  content.append(warning, errorMessage, footer);
+  this.showDialog(dialog);
+  cancelButton.focus();
+}
 
 
-private async addTrackToPlaylist(trackId: string): Promise<void> {
+
+private addTrackToPlaylist(trackId: string): void {
   if (this.playlists.length === 0) {
     this.showMessage("Primero debes crear una playlist.");
     return;
   }
 
-  const options = this.playlists
-    .map((playlist, index) => `${index + 1}. ${playlist.name}`)
-    .join("\n");
-
-  const answer = window.prompt(
-    `¿A qué playlist quieres añadir la canción?\n\n${options}\n\nIntroduce el número:`
-  );
-
-  if (answer === null) return;
-
-  const index = Number(answer) - 1;
-  const playlist = this.playlists[index];
-
-  if (!Number.isInteger(index) || !playlist) {
-    this.showMessage("Selecciona una playlist válida.");
+  const track = this.tracks.find((item) => item.id === trackId);
+  if (!track) {
+    this.showMessage("No se encontró la canción seleccionada.");
     return;
   }
 
+  const { dialog, content, footer } = this.createDialogShell(
+    "TU BIBLIOTECA",
+    "Añadir a playlist",
+    `${track.title} · ${track.creator}`,
+  );
+
+  const list = document.createElement("div");
+  list.className = "playlist-picker-list";
+  list.setAttribute("role", "list");
+
+  this.playlists.forEach((playlist, index) => {
+    const alreadyAdded = playlist.item_ids.includes(trackId);
+    const listItem = document.createElement("div");
+    listItem.setAttribute("role", "listitem");
+
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "playlist-picker-option";
+    option.disabled = alreadyAdded;
+    option.setAttribute(
+      "aria-label",
+      alreadyAdded
+        ? `${playlist.name}, la canción ya está añadida`
+        : `Añadir a ${playlist.name}`,
+    );
+
+    const cover = document.createElement("span");
+    cover.className = "playlist-picker-cover";
+    cover.dataset.variant = String(index % 4);
+    cover.textContent = "♫";
+    cover.setAttribute("aria-hidden", "true");
+
+    const info = document.createElement("span");
+    info.className = "playlist-picker-info";
+
+    const name = document.createElement("strong");
+    name.textContent = playlist.name;
+
+    const count = document.createElement("span");
+    const songCount = playlist.item_ids.length;
+    count.textContent = `${songCount} ${songCount === 1 ? "canción" : "canciones"}`;
+
+    info.append(name, count);
+
+    const status = document.createElement("span");
+    status.className = "playlist-picker-status";
+    status.textContent = alreadyAdded ? "Añadida" : "+";
+    status.setAttribute("aria-hidden", "true");
+
+    option.append(cover, info, status);
+    if (!alreadyAdded) {
+      option.addEventListener("click", () => {
+        dialog.close();
+        void this.saveTrackToPlaylist(trackId, playlist);
+      });
+    }
+
+    listItem.append(option);
+    list.append(listItem);
+  });
+
+  const cancelButton = document.createElement("button");
+  cancelButton.type = "button";
+  cancelButton.className = "playlist-picker-cancel";
+  cancelButton.textContent = "Cancelar";
+  cancelButton.addEventListener("click", () => dialog.close());
+  footer.append(cancelButton);
+
+  content.append(list, footer);
+  this.showDialog(dialog);
+  (list.querySelector<HTMLButtonElement>("button:not(:disabled)") ?? cancelButton).focus();
+}
+
+private async saveTrackToPlaylist(
+  trackId: string,
+  playlist: UserPlaylist,
+): Promise<void> {
   if (playlist.item_ids.includes(trackId)) {
     this.showMessage("Esta canción ya está en la playlist.");
     return;
@@ -523,7 +695,90 @@ private async removeTrackFromPlaylist(trackId: string): Promise<void> {
   }
 }
 
+private createDialogShell(
+  eyebrowText: string,
+  titleText: string,
+  subtitleText: string,
+): {
+  dialog: HTMLDialogElement;
+  content: HTMLDivElement;
+  footer: HTMLDivElement;
+} {
+  const dialog = document.createElement("dialog");
+  dialog.className = "playlist-picker-dialog";
+  dialog.setAttribute("aria-labelledby", "playlist-dialog-title");
 
+  const content = document.createElement("div");
+  content.className = "playlist-picker-content";
+
+  const header = document.createElement("div");
+  header.className = "playlist-picker-header";
+
+  const heading = document.createElement("div");
+  heading.className = "playlist-picker-heading";
+
+  const eyebrow = document.createElement("span");
+  eyebrow.className = "eyebrow";
+  eyebrow.textContent = eyebrowText;
+
+  const title = document.createElement("h2");
+  title.id = "playlist-dialog-title";
+  title.textContent = titleText;
+  heading.append(eyebrow, title);
+
+  if (subtitleText) {
+    const subtitle = document.createElement("p");
+    subtitle.className = "playlist-picker-subtitle";
+    subtitle.textContent = subtitleText;
+    subtitle.title = subtitleText;
+    heading.append(subtitle);
+  }
+
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.className = "playlist-picker-close";
+  closeButton.textContent = "×";
+  closeButton.setAttribute("aria-label", "Cerrar diálogo");
+  closeButton.addEventListener("click", () => dialog.close());
+  header.append(heading, closeButton);
+
+  const footer = document.createElement("div");
+  footer.className = "playlist-picker-footer";
+  content.append(header);
+  dialog.append(content);
+
+  return { dialog, content, footer };
+}
+
+private showDialog(dialog: HTMLDialogElement): void {
+  this.activeDialog?.close();
+  const returnFocus =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+  this.activeDialog = dialog;
+
+  dialog.addEventListener("click", (event) => {
+    const bounds = dialog.getBoundingClientRect();
+    if (
+      event.target === dialog &&
+      (event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom)
+    ) {
+      dialog.close();
+    }
+  });
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    if (this.activeDialog === dialog) this.activeDialog = null;
+    if (!this.activeDialog && returnFocus?.isConnected) returnFocus.focus();
+  });
+
+  document.body.append(dialog);
+  dialog.showModal();
+}
 
   private showMessage(message: string): void {
     const element = this.container.querySelector(

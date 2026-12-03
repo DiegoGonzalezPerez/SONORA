@@ -282,6 +282,44 @@ button { color: inherit; }
 .auth-overlay[hidden] { display: none; }
 .auth-overlay { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(8,9,9,.72); backdrop-filter: blur(12px); }
 .auth-dialog { position: relative; width: min(440px, 100%); max-height: calc(100vh - 36px); overflow-y: auto; padding: 28px; border: 1px solid rgba(255,255,255,.11); border-radius: 22px; background: #1b1d1e; box-shadow: 0 30px 90px rgba(0,0,0,.55); }
+.playlist-picker-dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); margin: auto; padding: 0; overflow: hidden; border: 1px solid rgba(255,255,255,.11); border-radius: 20px; background: #1b1d1e; color: #f3f1f5; box-shadow: 0 30px 90px rgba(0,0,0,.55); }
+.playlist-picker-dialog::backdrop { background: rgba(8,9,9,.72); backdrop-filter: blur(10px); }
+.playlist-picker-content { display: grid; gap: 20px; padding: 25px; }
+.playlist-picker-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.playlist-picker-heading { min-width: 0; }
+.playlist-picker-heading h2 { margin: 7px 0 6px; font: 700 23px/1.15 "Segoe UI", sans-serif; letter-spacing: -.035em; }
+.playlist-picker-subtitle { overflow: hidden; margin: 0; color: #9d9aa1; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.playlist-picker-close { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: #aaa7af; cursor: pointer; font-size: 20px; }
+.playlist-picker-close:hover { background: #292b2d; color: #fff; }
+.playlist-picker-list { display: grid; max-height: min(420px, 52vh); gap: 8px; overflow-y: auto; }
+.playlist-picker-option { display: grid; width: 100%; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 12px; background: #202223; color: #f3f1f5; cursor: pointer; text-align: left; transition: background 150ms ease, border-color 150ms ease; }
+.playlist-picker-option:hover:not(:disabled), .playlist-picker-option:focus-visible { border-color: rgba(195,242,118,.38); background: #282b29; outline: none; }
+.playlist-picker-option:disabled { cursor: default; opacity: .58; }
+.playlist-picker-cover { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 9px; background: linear-gradient(145deg, #a9df67, #34543f); color: #f5f7ea; font-size: 21px; }
+.playlist-picker-cover[data-variant="1"] { background: linear-gradient(145deg, #ec9971, #743d54); }
+.playlist-picker-cover[data-variant="2"] { background: linear-gradient(145deg, #9b83e8, #49346e); }
+.playlist-picker-cover[data-variant="3"] { background: linear-gradient(145deg, #67c3c0, #28515f); }
+.playlist-picker-info { display: grid; min-width: 0; gap: 4px; }
+.playlist-picker-info strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.playlist-picker-info > span { color: #9a999d; font-size: 10px; }
+.playlist-picker-status { min-width: 24px; color: var(--lime); font-size: 17px; font-weight: 700; text-align: center; }
+.playlist-picker-option:disabled .playlist-picker-status { color: #aaa7ae; font-size: 10px; font-weight: 500; }
+.playlist-picker-footer { display: flex; justify-content: flex-end; gap: 10px; }
+.playlist-picker-cancel { min-height: 38px; padding: 0 15px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: #c9c6cd; cursor: pointer; font-size: 11px; }
+.playlist-picker-cancel:hover { background: #292b2d; color: #fff; }
+.playlist-picker-cancel:disabled, .playlist-dialog-primary:disabled, .playlist-dialog-danger:disabled { cursor: wait; opacity: .58; }
+.playlist-dialog-form { display: grid; gap: 9px; }
+.playlist-dialog-label { color: #c9c6cd; font-size: 11px; font-weight: 600; }
+.playlist-dialog-input { width: 100%; height: 43px; padding: 0 12px; border: 1px solid rgba(255,255,255,.09); border-radius: 9px; outline: 0; background: #111313; color: #f3f1f5; font-size: 12px; }
+.playlist-dialog-input:focus { border-color: rgba(195,242,118,.62); box-shadow: 0 0 0 3px rgba(195,242,118,.06); }
+.playlist-dialog-input::placeholder { color: #66646a; }
+.playlist-dialog-error { min-height: 14px; margin: 0; color: #f0a29c; font-size: 10px; line-height: 1.45; }
+.playlist-dialog-warning { margin: 0; color: #c9c6cd; font-size: 12px; line-height: 1.6; }
+.playlist-dialog-primary, .playlist-dialog-danger { min-height: 38px; padding: 0 15px; border: 0; border-radius: 9px; cursor: pointer; font-size: 11px; font-weight: 700; }
+.playlist-dialog-primary { background: var(--lime); color: #1b2317; }
+.playlist-dialog-primary:hover:not(:disabled) { background: #d2ff88; }
+.playlist-dialog-danger { background: #a94343; color: #fff; }
+.playlist-dialog-danger:hover:not(:disabled) { background: #c05252; }
 .auth-close { position: absolute; top: 16px; right: 16px; display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: #aaa7af; cursor: pointer; font-size: 20px; }
 .auth-close:hover { color: #fff; background: #292b2d; }
 .auth-brand { display: flex; align-items: center; gap: 9px; margin-bottom: 22px; font: 800 14px "Segoe UI", sans-serif; letter-spacing: .12em; }
